@@ -1,0 +1,94 @@
+{
+  "local_offline_scenarios": [
+    {
+      "scenario": "boundary_refusal",
+      "iterations": 20,
+      "parallel_tools": true,
+      "tool_count": 0,
+      "median_total_ms": 0.058,
+      "p95_total_ms": 1.157,
+      "median_breakdown_ms": {
+        "profile_extract": 0.025,
+        "boundary_check": 0.002,
+        "prompt_build": 0.024,
+        "planner": 0.001,
+        "tool_exec": 0.0,
+        "response_synth": 0.001
+      }
+    },
+    {
+      "scenario": "concept_lookup",
+      "iterations": 20,
+      "parallel_tools": true,
+      "tool_count": 1,
+      "median_total_ms": 0.067,
+      "p95_total_ms": 0.35,
+      "median_breakdown_ms": {
+        "profile_extract": 0.018,
+        "boundary_check": 0.003,
+        "prompt_build": 0.02,
+        "planner": 0.01,
+        "tool_exec": 0.007,
+        "response_synth": 0.002
+      }
+    },
+    {
+      "scenario": "market_quote_snapshot",
+      "iterations": 20,
+      "parallel_tools": true,
+      "tool_count": 1,
+      "median_total_ms": 0.162,
+      "p95_total_ms": 0.295,
+      "median_breakdown_ms": {
+        "profile_extract": 0.024,
+        "boundary_check": 0.006,
+        "prompt_build": 0.021,
+        "planner": 0.019,
+        "tool_exec": 0.071,
+        "response_synth": 0.005
+      }
+    },
+    {
+      "scenario": "multi_tool_advice_sequential",
+      "iterations": 20,
+      "parallel_tools": false,
+      "tool_count": 4,
+      "median_total_ms": 0.274,
+      "p95_total_ms": 0.362,
+      "median_breakdown_ms": {
+        "profile_extract": 0.028,
+        "boundary_check": 0.009,
+        "prompt_build": 0.029,
+        "planner": 0.02,
+        "tool_exec": 0.146,
+        "response_synth": 0.018
+      }
+    },
+    {
+      "scenario": "multi_tool_advice_parallel",
+      "iterations": 20,
+      "parallel_tools": true,
+      "tool_count": 4,
+      "median_total_ms": 0.28,
+      "p95_total_ms": 1.193,
+      "median_breakdown_ms": {
+        "profile_extract": 0.031,
+        "boundary_check": 0.01,
+        "prompt_build": 0.03,
+        "planner": 0.021,
+        "tool_exec": 0.153,
+        "response_synth": 0.019
+      }
+    }
+  ],
+  "http_and_cache_benchmark": {
+    "transport_mode": "in_process_simulated_http_rtt",
+    "simulated_http_rtt_ms": 80.0,
+    "iterations": 8,
+    "sequential_2_http_tools_median_ms": 171.72,
+    "parallel_2_http_tools_median_ms": 86.52,
+    "warm_ttl_cache_2_tools_median_ms": 0.46,
+    "parallel_speedup_x": 1.98,
+    "cache_speedup_x": 372.9
+  }
+}

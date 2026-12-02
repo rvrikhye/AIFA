@@ -1,0 +1,49 @@
+{
+  "snapshot_metadata": {
+    "source_name": "Yahoo Finance News API (Bundled Reference Snapshot)",
+    "source_url": "https://query1.finance.yahoo.com/v1/finance/search",
+    "as_of_utc": "2026-12-01T20:30:00Z"
+  },
+  "articles": [
+    {
+      "title": "Semiconductor Demand Stays Elevated as Cloud Capex Shifts Toward Inference Clusters",
+      "publisher": "Reuters",
+      "link": "https://www.reuters.com/technology/semiconductor-demand-cloud-capex-example",
+      "published_at_utc": "2026-12-01T18:15:00Z",
+      "related_tickers": ["NVDA", "MSFT", "QQQ"],
+      "topics": ["ai", "semiconductors", "tech", "growth", "ideas", "market"]
+    },
+    {
+      "title": "U.S. Treasury Yields Hold Steady Ahead of December Inflation and Payroll Reports",
+      "publisher": "Wall Street Journal",
+      "link": "https://www.wsj.com/finance/treasury-yields-inflation-example",
+      "published_at_utc": "2026-12-01T16:40:00Z",
+      "related_tickers": ["BND", "SGOV", "SPY"],
+      "topics": ["bonds", "rates", "treasury", "inflation", "macro", "market"]
+    },
+    {
+      "title": "Global Portable Sanitation & Modular Infrastructure Market Worth USD 29.4 Billion by 2032",
+      "publisher": "GlobeNewswire",
+      "link": "https://finance.yahoo.com/news/portable-toilet-market-worth-usd-131900385.html",
+      "published_at_utc": "2026-12-01T13:19:00Z",
+      "related_tickers": [],
+      "topics": ["infrastructure", "niche", "ideas", "market", "industrial", "portable"]
+    },
+    {
+      "title": "Broad Low-Cost Index ETFs Cross New Inflow Record as Investors Trim High-Fee Active Funds",
+      "publisher": "Bloomberg",
+      "link": "https://www.bloomberg.com/news/index-etf-inflows-example",
+      "published_at_utc": "2026-12-01T15:00:00Z",
+      "related_tickers": ["VTI", "SPY", "VXUS"],
+      "topics": ["etf", "index", "fees", "ideas", "market", "diversification"]
+    },
+    {
+      "title": "Grid Modernization & Clean Energy Storage Orders Rise Across U.S. Utilities",
+      "publisher": "CNBC",
+      "link": "https://www.cnbc.com/energy/grid-modernization-storage-example",
+      "published_at_utc": "2026-12-01T14:20:00Z",
+      "related_tickers": ["SPY", "VTI"],
+      "topics": ["energy", "clean energy", "utilities", "infrastructure", "ideas"]
+    }
+  ]
+}

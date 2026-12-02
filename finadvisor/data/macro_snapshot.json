@@ -1,0 +1,40 @@
+{
+  "snapshot_metadata": {
+    "source_name": "U.S. Treasury Fiscal Data API (Bundled Reference Snapshot)",
+    "source_url": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates",
+    "as_of_date": "2026-11-30",
+    "as_of_utc": "2026-11-30T23:59:00Z"
+  },
+  "records": [
+    {
+      "security_desc": "Treasury Bills",
+      "security_type_desc": "Marketable",
+      "avg_interest_rate_amt": "4.280",
+      "record_date": "2026-11-30"
+    },
+    {
+      "security_desc": "Treasury Notes",
+      "security_type_desc": "Marketable",
+      "avg_interest_rate_amt": "3.920",
+      "record_date": "2026-11-30"
+    },
+    {
+      "security_desc": "Treasury Bonds",
+      "security_type_desc": "Marketable",
+      "avg_interest_rate_amt": "4.310",
+      "record_date": "2026-11-30"
+    },
+    {
+      "security_desc": "Treasury Inflation-Protected Securities (TIPS)",
+      "security_type_desc": "Marketable",
+      "avg_interest_rate_amt": "1.850",
+      "record_date": "2026-11-30"
+    },
+    {
+      "security_desc": "Total Marketable",
+      "security_type_desc": "Marketable",
+      "avg_interest_rate_amt": "3.990",
+      "record_date": "2026-11-30"
+    }
+  ]
+}

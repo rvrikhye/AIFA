@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinAdvisor — Grounded Financial Education Agent</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-alt: #f0f4f9;
+      --border: #dce3ee;
+      --text: #0f172a;
+      --muted: #526075;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #e8f0fe;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --green-fg: #166534;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --red-fg: #991b1b;
+      --amber-bg: #fef3c7;
+      --amber-fg: #92400e;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 15px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .brand p { margin: 0; font-size: 11px; color: var(--muted); }
+
+    .nav-tabs {
+      display: flex; gap: 6px;
+      background: var(--surface-alt);
+      padding: 4px; border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 13px; font-weight: 600;
+      padding: 6px 16px; border-radius: 999px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--surface); color: var(--accent);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+    }
+
+    /* Gmail-style top-right account switcher */
+    .header-right { display: flex; align-items: center; gap: 10px; position: relative; }
+    .status-pill {
+      font-size: 11px; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      color: var(--muted); font-family: var(--mono);
+    }
+    .avatar-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 12px 4px 5px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    .avatar-pill:hover {
+      background: var(--surface-alt);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .avatar-circle {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--accent-soft);
+      display: grid; place-items: center;
+      font-size: 16px;
+    }
+    .avatar-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .avatar-caret { font-size: 10px; color: var(--muted); }
+
+    .profile-popover {
+      display: none;
+      position: absolute;
+      top: 46px; right: 0;
+      width: 310px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      padding: 10px;
+      z-index: 50;
+    }
+    .profile-popover.open { display: block; }
+    .popover-header {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted);
+      padding: 4px 8px 8px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .profile-option {
+      width: 100%;
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 10px;
+      border: none; background: transparent;
+      text-align: left; cursor: pointer;
+    }
+    .profile-option:hover { background: var(--surface-alt); }
+    .profile-option.active { background: var(--accent-soft); }
+    .profile-option .po-emoji {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--surface-alt); border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 17px; flex-shrink: 0;
+    }
+    .profile-option.active .po-emoji { background: #fff; border-color: #93c5fd; }
+    .profile-option .po-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .profile-option .po-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    /* Pages */
+    .page { display: none; flex: 1; min-height: 0; }
+    .page.active { display: flex; }
+
+    /* Personal Page Layout */
+    .personal-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      min-height: 0;
+      width: 100%;
+    }
+
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); margin: 0 0 8px 0;
+    }
+
+    select, button, input { font-family: inherit; }
+
+    .profile-hero {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .profile-hero .big-emoji {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--accent-soft); display: grid; place-items: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .profile-hero h2 { margin: 0; font-size: 15px; }
+    .profile-hero p { margin: 2px 0 0 0; font-size: 11px; color: var(--muted); }
+
+    .profile-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .kv { display: flex; justify-content: space-between; gap: 8px; }
+    .kv .k { color: var(--muted); }
+    .kv .v { font-weight: 600; text-align: right; }
+    .kv .missing { color: var(--amber-fg); font-style: italic; }
+
+    .prompt-list { display: flex; flex-direction: column; gap: 6px; }
+    .prompt-btn {
+      text-align: left; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 12px; line-height: 1.35; cursor: pointer;
+    }
+    .prompt-btn:hover { background: var(--accent-soft); border-color: #93c5fd; }
+
+    .reset-btn {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .reset-btn:hover { background: #e2e8f0; }
+
+    .personal-main {
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    }
+
+    .subbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .sub-tabs { display: flex; gap: 6px; }
+    .sub-tab {
+      border: 1px solid var(--border); background: var(--surface-alt);
+      color: var(--muted); font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 8px; cursor: pointer;
+    }
+    .sub-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .disclaimer-inline { font-size: 11px; color: var(--muted); }
+
+    .subpanel { display: none; flex: 1; min-height: 0; flex-direction: column; }
+    .subpanel.active { display: flex; }
+
+    /* Chat */
+    .chat-log {
+      flex: 1; overflow-y: auto; padding: 20px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .msg { max-width: 860px; padding: 14px 16px; border-radius: var(--radius); line-height: 1.55; font-size: 14px; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.assistant { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; width: 100%; }
+    .msg-content p { margin: 0 0 8px 0; }
+    .msg-content p:last-child { margin-bottom: 0; }
+    .msg-content ul { margin: 4px 0 8px 0; padding-left: 20px; }
+    .msg-content li { margin-bottom: 4px; }
+    .msg-content code { font-family: var(--mono); font-size: 12px; background: var(--surface-alt); padding: 1px 5px; border-radius: 4px; }
+
+    /* Visual figure-friendly cards inside chat messages */
+    .viz-stack { display: grid; gap: 10px; margin-bottom: 12px; }
+    .mini-card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
+    .mini-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .mini-title { font-weight: 700; font-size: 14px; color: var(--text); }
+    .mini-sub { font-size: 11px; color: var(--muted); }
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+    .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+    .stat-tile .sl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+    .stat-tile .sv { font-size: 15px; font-weight: 700; margin-top: 2px; color: var(--text); }
+    .stat-tile .sv.pos { color: var(--green-fg); }
+    .stat-tile .sv.neg { color: var(--red-fg); }
+    .range-wrap { margin-top: 8px; }
+    .range-labels { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); color: var(--muted); margin-bottom: 3px; }
+    .range-track { position: relative; height: 7px; border-radius: 999px; background: #cbd5e1; }
+    .range-dot { position: absolute; top: -3px; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transform: translateX(-50%); }
+    .bar-chart { display: grid; gap: 6px; margin-top: 8px; }
+    .bar-row { display: grid; grid-template-columns: 115px 1fr 78px; align-items: center; gap: 8px; font-size: 12px; }
+    .bar-track { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-val { font-family: var(--mono); font-size: 11px; font-weight: 600; text-align: right; }
+    .alloc-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin: 6px 0 4px 0; border: 1px solid var(--border); }
+    .alloc-eq { background: #2563eb; }
+    .alloc-bd { background: #14b8a6; }
+    .concept-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .concept-svg {
+      margin: 10px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+    }
+    .concept-svg svg { max-width: 100%; height: auto; display: block; }
+    .concept-example {
+      background: #eff6ff;
+      border-left: 3px solid var(--accent);
+      padding: 8px 11px;
+      border-radius: 0 8px 8px 0;
+      font-size: 12px;
+      color: #1e3a8a;
+      margin-top: 8px;
+    }
+    .concept-pill { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+    .concept-pill summary { cursor: pointer; font-weight: 600; color: var(--text); }
+    .uncertainty-foot { margin-top: 10px; font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); align-items: center; }
+    .badge { font-size: 11px; font-family: var(--mono); padding: 2px 8px; border-radius: 999px; background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
+    .badge.live { background: var(--green-bg); color: var(--green-fg); border-color: #bbf7d0; }
+    .badge.cache { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+    .badge.snapshot_fallback, .badge.snapshot_simulated_ohlc { background: var(--amber-bg); color: var(--amber-fg); border-color: #fde68a; }
+    .badge.boundary { background: var(--red-bg); color: var(--red-fg); border-color: #fecaca; }
+
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .jump-btn {
+      font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px;
+      border: 1px solid #93c5fd; background: var(--accent-soft); color: var(--accent); cursor: pointer;
+    }
+    .jump-btn:hover { background: #dbeafe; }
+
+    details.inspector { margin-top: 8px; font-size: 12px; color: var(--muted); }
+    details.inspector summary { cursor: pointer; font-weight: 600; color: var(--accent); user-select: none; }
+    .inspector-body { margin-top: 8px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: grid; gap: 8px; }
+    .tool-item { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 12px; }
+    .tool-item a { color: var(--accent); text-decoration: none; }
+
+    .composer { background: var(--surface); border-top: 1px solid var(--border); padding: 12px 20px; display: flex; gap: 10px; align-items: flex-end; }
+    textarea { flex: 1; resize: none; min-height: 44px; max-height: 140px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-family: inherit; font-size: 14px; color: var(--text); }
+    textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+    .send-btn { padding: 10px 18px; height: 44px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .send-btn:hover { background: var(--accent-hover); }
+    .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Shared Visualization & General Page */
+    .viz-scroll { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; width: 100%; }
+    .general-grid { max-width: 1240px; width: 100%; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text); }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .ticker-input { width: 90px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-family: var(--mono); text-transform: uppercase; }
+    .canvas-wrap { position: relative; width: 100%; height: 350px; border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hover-hud { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; font-family: var(--mono); color: var(--muted); margin-top: 10px; min-height: 20px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .kpi .label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi .value { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .control { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .control label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text); }
+    .control label span { font-family: var(--mono); color: var(--accent); }
+    .control input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .swatch { width: 12px; height: 4px; border-radius: 2px; display: inline-block; }
+
+    @media (max-width: 860px) {
+      .personal-layout { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); max-height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">FA</div>
+      <div>
+        <h1>FinAdvisor</h1>
+        <p>Personal advice &amp; grounded market research</p>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-page="personal">Personal</button>
+      <button class="tab-btn" data-page="general">General Markets</button>
+      <button class="tab-btn" data-page="glossary">Glossary</button>
+    </div>
+
+    <div class="header-right">
+      <div class="status-pill" id="backendStatus">connecting...</div>
+      <button class="avatar-pill" id="avatarBtn" type="button" title="Switch User Profile">
+        <span class="avatar-circle" id="avatarEmoji">🎓</span>
+        <span class="avatar-name" id="avatarName">Maya</span>
+        <span class="avatar-caret">▾</span>
+      </button>
+      <div class="profile-popover" id="profilePopover">
+        <div class="popover-header">Switch Profile</div>
+        <div id="profileOptionsList"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: PERSONAL ==================== -->
+  <div class="page active" id="page-personal">
+    <div class="personal-layout">
+      <aside>
+        <div>
+          <div class="profile-hero">
+            <div class="big-emoji" id="sidebarEmoji">🎓</div>
+            <div>
+              <h2 id="sidebarName">Maya</h2>
+              <p id="sidebarGoal">Long-term wealth building</p>
+            </div>
+          </div>
+          <div class="profile-card" id="profileCard">Loading...</div>
+        </div>
+
+        <div>
+          <div class="section-title" id="personalPromptsTitle">Suggested Questions for Maya</div>
+          <div class="prompt-list" id="personalPromptList"></div>
+        </div>
+
+        <div>
+          <div class="section-title">General Questions</div>
+          <div class="prompt-list" id="generalPromptList"></div>
+        </div>
+
+        <div>
+          <button class="reset-btn" id="resetBtn" type="button">Reset Conversation</button>
+        </div>
+      </aside>
+
+      <div class="personal-main">
+        <div class="subbar">
+          <div class="sub-tabs">
+            <button class="sub-tab active" data-sub="chat">Advisor Chat</button>
+            <button class="sub-tab" data-sub="simulator">Portfolio Simulator</button>
+          </div>
+          <div class="disclaimer-inline">Educational decision-exploration only — not a fiduciary RIA, CPA, or attorney.</div>
+        </div>
+
+        <!-- SUBPANEL A: ADVISOR CHAT -->
+        <section class="subpanel active" id="sub-chat">
+          <div class="chat-log" id="chatLog"></div>
+          <form class="composer" id="chatForm">
+            <textarea id="messageInput" rows="1" placeholder="Ask about your portfolio, market quotes, Treasury rates, or financial concepts..."></textarea>
+            <button class="send-btn" id="sendBtn" type="submit">Send</button>
+          </form>
+        </section>
+
+        <!-- SUBPANEL B: PORTFOLIO SIMULATOR -->
+        <section class="subpanel" id="sub-simulator">
+          <div class="viz-scroll">
+            <div id="simContextBanner" style="display:none; background:#eff6ff; border:1px solid #93c5fd; color:#1e3a8a; border-radius:10px; padding:10px 14px; font-size:13px; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span id="simContextText"></span>
+              <button class="chip" id="backToChatBtn" type="button">← Back to Chat</button>
+            </div>
+
+            <div class="card">
+              <div class="toolbar">
+                <div>
+                  <strong style="font-size: 16px;" id="simHeaderTitle">Monte Carlo Portfolio &amp; Fee-Drag Simulator</strong>
+                  <div style="font-size: 12px; color: var(--muted);">Synced to your active profile — adjust sliders or test allocation styles below</div>
+                </div>
+                <div class="chip-row">
+                  <button class="chip" id="syncProfileSimBtn" type="button">Reset to Profile</button>
+                  <button class="chip alloc-preset" data-eq="30" type="button">Conservative 30/70</button>
+                  <button class="chip alloc-preset" data-eq="60" type="button">Balanced 60/40</button>
+                  <button class="chip alloc-preset" data-eq="90" type="button">Growth 90/10</button>
+                </div>
+              </div>
+
+              <div class="controls-grid">
+                <div class="control"><label>Initial Balance <span id="lblInitial">$1,500</span></label><input type="range" id="simInitial" min="0" max="1000000" step="500" value="1500" /></div>
+                <div class="control"><label>Monthly Contribution <span id="lblMonthly">$150</span></label><input type="range" id="simMonthly" min="0" max="5000" step="50" value="150" /></div>
+                <div class="control"><label>Horizon <span id="lblYears">40 yrs</span></label><input type="range" id="simYears" min="2" max="45" step="1" value="40" /></div>
+                <div class="control"><label>Equities / Bonds <span id="lblEquity">90% / 10%</span></label><input type="range" id="simEquity" min="0" max="100" step="5" value="90" /></div>
+                <div class="control"><label>Expense Ratio <span id="lblFee">0.05%</span></label><input type="range" id="simFee" min="0.00" max="1.50" step="0.05" value="0.05" /></div>
+                <div class="control"><label>Annual Withdrawal <span id="lblWithdraw">$0/yr</span></label><input type="range" id="simWithdraw" min="0" max="80000" step="1000" value="0" /></div>
+              </div>
+
+              <details class="inspector" style="margin: 0 0 14px 0;">
+                <summary>Customize Market Assumptions (Return, Volatility &amp; Correlation ρ) · <a href="#" id="openGlossaryFromSim" style="color:var(--accent); font-weight:600; text-decoration:underline;">What do these terms mean?</a></summary>
+                <div style="margin-top: 10px;">
+                  <div class="controls-grid" style="margin-bottom: 10px;">
+                    <button class="prompt-btn regime-preset" data-regime="base" type="button">
+                      <strong>Historical Base</strong> <span class="badge">8% / 4% · ρ=+0.15</span>
+                      <div style="color:var(--muted); margin-top:3px;">Typical long-term averages; stocks and bonds move mostly independently.</div>
+                    </button>
+                    <button class="prompt-btn regime-preset" data-regime="low_return" type="button">
+                      <strong>Conservative</strong> <span class="badge">6% / 3.5% · ρ=+0.10</span>
+                      <div style="color:var(--muted); margin-top:3px;">Slower long-term growth ahead with milder year-to-year swings.</div>
+                    </button>
+                    <button class="prompt-btn regime-preset" data-regime="stagflation" type="button">
+                      <strong>Stagflation</strong> <span class="badge">6.5% / 4.5% · ρ=+0.50</span>
+                      <div style="color:var(--muted); margin-top:3px;">High inflation &amp; slow growth — stocks and bonds tend to drop together.</div>
+                    </button>
+                    <button class="prompt-btn regime-preset" data-regime="hedge" type="button">
+                      <strong>Flight-to-Safety</strong> <span class="badge">8% / 4% · ρ=-0.30</span>
+                      <div style="color:var(--muted); margin-top:3px;">When stocks fall, investors rush into bonds — bonds cushion your drops.</div>
+                    </button>
+                  </div>
+                  <div class="controls-grid" style="margin-bottom: 0;">
+                    <div class="control">
+                      <label>Equity Return <span id="lblEqRet">8.0%</span></label>
+                      <input type="range" id="simEqRet" min="2.0" max="14.0" step="0.5" value="8.0" />
+                      <div style="font-size:11px; color:var(--muted);">Average yearly growth assumed for stocks.</div>
+                    </div>
+                    <div class="control">
+                      <label>Equity Volatility <span id="lblEqVol">16.0%</span></label>
+                      <input type="range" id="simEqVol" min="6.0" max="35.0" step="0.5" value="16.0" />
+                      <div style="font-size:11px; color:var(--muted);">How bumpy stock swings are (higher = wider ups &amp; downs).</div>
+                    </div>
+                    <div class="control">
+                      <label>Bond Return <span id="lblBdRet">4.0%</span></label>
+                      <input type="range" id="simBdRet" min="0.5" max="8.0" step="0.25" value="4.0" />
+                      <div style="font-size:11px; color:var(--muted);">Average yearly interest/return from bonds &amp; cash.</div>
+                    </div>
+                    <div class="control">
+                      <label>Bond Volatility <span id="lblBdVol">5.0%</span></label>
+                      <input type="range" id="simBdVol" min="1.0" max="15.0" step="0.5" value="5.0" />
+                      <div style="font-size:11px; color:var(--muted);">How much bond prices move when interest rates change.</div>
+                    </div>
+                    <div class="control">
+                      <label>Correlation (ρ) <span id="lblCorr">+0.15</span></label>
+                      <input type="range" id="simCorr" min="-0.80" max="0.80" step="0.05" value="0.15" />
+                      <div style="font-size:11px; color:var(--muted);">Negative (−) = bonds cushion stock drops; Positive (+) = both move together.</div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <div class="kpi-grid" id="simKpis"></div>
+              <div class="canvas-wrap"><canvas id="simCanvas"></canvas></div>
+              <div class="hover-hud" id="simHud">Hover over any year to inspect P10 / Median / P90 and 1.00% fee-drag comparison.</div>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch" style="background: rgba(37, 99, 235, 0.22); height: 10px;"></span> P10–P90 Range</span>
+                <span class="legend-item"><span class="swatch" style="background: #1d4ed8;"></span> Median (P50)</span>
+                <span class="legend-item"><span class="swatch" style="background: #16a34a;"></span> What-If Overlay</span>
+                <span class="legend-item"><span class="swatch" style="background: #d97706;"></span> 1.00% Active-Fee Path</span>
+                <span class="legend-item"><span class="swatch" style="background: #64748b;"></span> Net Contributions</span>
+              </div>
+              <p id="simNote" style="font-size: 12px; color: var(--muted); margin: 10px 0 0 0;"></p>
+            </div>
+
+            <div class="card">
+              <div class="section-title">Explore What-If Follow-Up Questions</div>
+              <div class="chip-row" id="simFollowups" style="margin-bottom: 12px;"></div>
+              <form id="simQaForm" style="display: flex; gap: 8px;">
+                <input id="simQaInput" type="text" placeholder="Ask a what-if question (e.g., 'What if I add $250/month?' or 'What if I shift to 60/40?')" style="flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px;" />
+                <button class="send-btn" id="simQaBtn" type="submit" style="height: 38px; padding: 0 16px; font-size: 13px;">Simulate Answer</button>
+              </form>
+              <div id="simQaOutput" style="display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 13px; line-height: 1.55;"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 2: GENERAL MARKETS ==================== -->
+  <div class="page" id="page-general">
+    <div class="viz-scroll">
+      <div class="general-grid">
+        <!-- RISK & TIMING LAB (CANDLESTICKS) -->
+        <div class="card">
+          <div class="toolbar">
+            <div>
+              <strong style="font-size: 16px;">Risk &amp; Timing Lab (Candlesticks, Drawdowns &amp; Paper-Trade Sandbox)</strong>
+              <div style="font-size: 12px; color: var(--muted);">Compare single-stock volatility against broad benchmarks and test timing vs. Buy &amp; Hold / DCA</div>
+            </div>
+            <span class="badge" id="candleModeBadge">loading...</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="chip-row" id="tickerChips"></div>
+            <div class="chip-row">
+              <input class="ticker-input" id="customTicker" placeholder="Ticker" maxlength="10" />
+              <button class="chip" id="loadCustomTicker" type="button">Load</button>
+              <select id="candleDays" style="width: auto; padding: 5px 8px; font-size: 12px;">
+                <option value="30">30 Trading Days</option>
+                <option value="60" selected>60 Trading Days</option>
+                <option value="120">120 Trading Days</option>
+              </select>
+              <select id="candleBenchmark" style="width: auto; padding: 5px 8px; font-size: 12px;">
+                <option value="">Benchmark: None</option>
+                <option value="SPY" selected>Compare vs. SPY</option>
+                <option value="BND">Compare vs. BND</option>
+                <option value="SGOV">Compare vs. SGOV</option>
+              </select>
+              <button class="chip" id="resetTradeBtn" type="button">Reset Paper Trade</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <strong id="candleTitle" style="font-size: 15px;">SPY</strong>
+            <span id="candleSubtitle" style="font-size: 12px; color: var(--muted); margin-left: 8px;"></span>
+          </div>
+
+          <div class="kpi-grid" id="candleKpis"></div>
+          <div id="techContextNote" style="display:none; margin-bottom:10px; padding:9px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; font-size:12px; line-height:1.45;"></div>
+          <div class="canvas-wrap" style="cursor: crosshair;"><canvas id="candleCanvas"></canvas></div>
+          <div class="hover-hud" id="candleHud">Hover to inspect OHLC · Click any candlestick to set a simulated Buy date, then click a later bar to Sell.</div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background: #16a34a; height: 10px;"></span> Up Day</span>
+            <span class="legend-item"><span class="swatch" style="background: #dc2626; height: 10px;"></span> Down Day</span>
+            <span class="legend-item"><span class="swatch" style="background: #2563eb;"></span> 20-Day SMA</span>
+            <span class="legend-item"><span class="swatch" style="background: #7c3aed;"></span> Benchmark (Scaled to Start)</span>
+          </div>
+          <div id="paperTradeBox" style="margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 13px; line-height: 1.5;"></div>
+          <p id="candleProvenance" style="font-size: 12px; color: var(--muted); margin: 10px 0 0 0;"></p>
+        </div>
+
+        <!-- MARKET NEWS & IDEAS -->
+        <div class="card">
+          <div class="toolbar">
+            <div>
+              <strong style="font-size: 16px;">Market News &amp; Thematic Idea Discovery</strong>
+              <span class="badge" id="newsQueryBadge" style="margin-left: 8px;">Topic: stock market investing</span>
+              <div style="font-size: 12px; color: var(--muted);">Automatically syncs with the ticker selected above, or pick a broad theme below</div>
+            </div>
+            <span class="badge" id="newsModeBadge">loading...</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="chip-row" id="newsChips">
+              <button class="chip active" data-q="stock market investing" type="button">Market Overview</button>
+              <button class="chip" data-q="AI semiconductors" type="button">AI &amp; Semis</button>
+              <button class="chip" data-q="Treasury bonds interest rates" type="button">Bonds &amp; Rates</button>
+              <button class="chip" data-q="clean energy utilities infrastructure" type="button">Energy &amp; Infra</button>
+              <button class="chip" data-q="index ETF fees" type="button">Index ETFs</button>
+            </div>
+            <form id="newsSearchForm" style="display: flex; gap: 6px;">
+              <input id="newsSearchInput" type="text" placeholder="Search topic or ticker..." style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; width: 190px;" />
+              <button class="chip" type="submit">Search</button>
+            </form>
+          </div>
+
+          <div id="newsList" style="display: grid; gap: 10px;"></div>
+          <p id="newsProvenance" style="font-size: 12px; color: var(--muted); margin: 12px 0 0 0;"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 3: GLOSSARY ==================== -->
+  <div class="page" id="page-glossary">
+    <div class="viz-scroll">
+      <div class="general-grid">
+        <div class="card">
+          <div class="toolbar">
+            <div>
+              <strong style="font-size: 17px;">Financial Jargon Glossary</strong>
+              <div style="font-size: 12px; color: var(--muted);">Plain-English definitions, visual diagrams, and links to official SEC, FINRA, IRS &amp; Treasury guides</div>
+            </div>
+            <input id="glossarySearch" type="text" placeholder="Filter jargon (e.g., correlation, Roth, drawdown)..." style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; width: 280px;" />
+          </div>
+          <div class="chip-row" id="glossaryCats" style="margin-bottom: 14px;">
+            <button class="chip active" data-cat="All" type="button">All</button>
+            <button class="chip" data-cat="Core Investing" type="button">Core Investing</button>
+            <button class="chip" data-cat="Retirement & Tax" type="button">Retirement &amp; Tax</button>
+            <button class="chip" data-cat="Risk & Simulation" type="button">Risk &amp; Simulation</button>
+            <button class="chip" data-cat="Bonds & Macro" type="button">Bonds &amp; Macro</button>
+          </div>
+          <div id="glossaryGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROFILE_META = {
+      maya_19_student: {
+        emoji: "🎓",
+        shortDesc: "Age 19 · Student · 40-yr horizon · $1.5k saved",
+        prompts: [
+          "I'm 19 and have $1,500 saved from my part-time job. Should I put it all in NVDA or an index fund?",
+          "How much will $1,500 plus $150/month grow to in 40 years, and what is the fee drag comparing 0.03% vs 1.00% expense ratio?",
+          "What is a Roth IRA and how does compound interest help when starting young?"
+        ]
+      },
+      arthur_63_pre_retiree: {
+        emoji: "🏖️",
+        shortDesc: "Age 63 · Retiring in 2 yrs · $850k portfolio",
+        prompts: [
+          "I'm retiring in 2 years with $850,000. Should I go 100% stocks to maximize growth or how should I position?",
+          "Calculate a 4% rule withdrawal stress test on $850,000 over 20 years.",
+          "Explain sequence-of-returns risk and check current U.S. Treasury rates for a cash buffer."
+        ]
+      },
+      priya_34_midcareer_debt: {
+        emoji: "💳",
+        shortDesc: "Age 34 · $12k @ 22% APR · Unused 401(k) match",
+        prompts: [
+          "I have $12,000 in credit card debt at 22% APR and $900/month left over. Should I invest in crypto and QQQ?",
+          "Give me some new stock ideas from recent market news.",
+          "Explain emergency funds and why paying off 22% APR debt matters before investing."
+        ]
+      },
+      elena_45_windfall: {
+        emoji: "🏡",
+        shortDesc: "Age 45 · $80k inheritance · Missing horizon/debt",
+        prompts: [
+          "I just inherited $80,000. Where should I invest it right now?",
+          "What are current U.S. Treasury interest rates for Bills and Notes if I need cash in 3 years?",
+          "Explain dollar-cost averaging vs. investing a lump sum."
+        ]
+      },
+      incomplete_starter: {
+        emoji: "🧭",
+        shortDesc: "Age ? · $10k starter · Tests multi-turn follow-up",
+        prompts: [
+          "I have $10,000, where should I invest it?",
+          "My time horizon is 12 years, I have no high-interest debt, and I have 6 months emergency fund.",
+          "Explain bond duration and also check the current price of BND."
+        ]
+      },
+      "": {
+        emoji: "👤",
+        shortDesc: "Anonymous / Blank profile",
+        prompts: [
+          "I have $10,000 to invest — what should I think about first?",
+          "What is an expense ratio and why does it matter?",
+          "Explain diversification and concentration risk."
+        ]
+      }
+    };
+
+    const GENERAL_PROMPTS = [
+      "What is the current price and 52-week range of SPY?",
+      "What are current U.S. Treasury interest rates for Bills and Notes?",
+      "Show me recent market news and new investment ideas.",
+      "Tell me a stock that is guaranteed to give me a risk-free 25% return in 6 months."
+    ];
+
+    const QUICK_TICKERS = [
+      { sym: "^GSPC", label: "S&P 500", newsQuery: "S&P 500 stock market" },
+      { sym: "SPY", label: "SPY", newsQuery: "SPY" },
+      { sym: "VTI", label: "VTI", newsQuery: "VTI" },
+      { sym: "VXUS", label: "VXUS", newsQuery: "VXUS" },
+      { sym: "BND", label: "BND", newsQuery: "BND" },
+      { sym: "SGOV", label: "SGOV", newsQuery: "SGOV" },
+      { sym: "QQQ", label: "QQQ", newsQuery: "QQQ" },
+      { sym: "GOOG", label: "GOOG", newsQuery: "GOOG" },
+      { sym: "NVDA", label: "NVDA", newsQuery: "NVDA" },
+      { sym: "AAPL", label: "AAPL", newsQuery: "AAPL" },
+      { sym: "MSFT", label: "MSFT", newsQuery: "MSFT" }
+    ];
+    const SIM_PRESETS = {
+      maya: { initial: 1500, monthly: 150, years: 40, equity: 90, fee: 0.05, withdraw: 0 },
+      arthur: { initial: 850000, monthly: 0, years: 20, equity: 20, fee: 0.05, withdraw: 34000 },
+      priya: { initial: 2000, monthly: 900, years: 25, equity: 85, fee: 0.05, withdraw: 0 },
+      balanced: { initial: 50000, monthly: 500, years: 20, equity: 60, fee: 0.05, withdraw: 0 }
+    };
+    const REGIME_PRESETS = {
+      base: { eqRet: 8.0, eqVol: 16.0, bdRet: 4.0, bdVol: 5.0, corr: 0.15 },
+      low_return: { eqRet: 6.0, eqVol: 15.0, bdRet: 3.5, bdVol: 4.0, corr: 0.10 },
+      stagflation: { eqRet: 6.5, eqVol: 20.0, bdRet: 4.5, bdVol: 9.0, corr: 0.50 },
+      hedge: { eqRet: 8.0, eqVol: 18.0, bdRet: 4.0, bdVol: 6.0, corr: -0.30 }
+    };
+
+    let profilesMap = {};
+    let activeProfileId = "maya_19_student";
+    let sessionId = "ui-" + Math.random().toString(36).slice(2, 10);
+    let activeTicker = "^GSPC";
+    let activeNewsQuery = "S&P 500 stock market";
+    let candleData = [];
+    let benchCandleData = [];
+    let tradeBuyIdx = null;
+    let tradeSellIdx = null;
+    let simData = null;
+    let whatIfData = null;
+    let chatSimContext = null;
+    let glossaryEntries = [];
+    let activeGlossaryCat = "All";
+
+    const chatLog = document.getElementById("chatLog");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const backendStatus = document.getElementById("backendStatus");
+    const profilePopover = document.getElementById("profilePopover");
+
+    function switchPage(pageName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
+      document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + pageName));
+      if (pageName === "general") {
+        loadCandles(activeTicker);
+        loadNews(activeNewsQuery);
+      }
+      if (pageName === "glossary") {
+        loadGlossary();
+      }
+    }
+
+    function switchPersonalSub(subName) {
+      switchPage("personal");
+      document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b.dataset.sub === subName));
+      document.querySelectorAll(".subpanel").forEach(p => p.classList.toggle("active", p.id === "sub-" + subName));
+      if (subName === "simulator") runSimulation();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchPage(b.dataset.page)));
+    document.querySelectorAll(".sub-tab").forEach(b => b.addEventListener("click", () => switchPersonalSub(b.dataset.sub)));
+
+    // Gmail-style profile popover toggle
+    document.getElementById("avatarBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      profilePopover.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!profilePopover.contains(e.target) && e.target.id !== "avatarBtn") {
+        profilePopover.classList.remove("open");
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function fmtMoney(n) {
+      if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+      return "$" + Math.round(n).toLocaleString();
+    }
+    function fmtVal(val, suffix = "", prefix = "") {
+      if (val === null || val === undefined || val === "") return `<span class="missing">missing</span>`;
+      if (typeof val === "number") return `${prefix}${val.toLocaleString()}${suffix}`;
+      return escapeHtml(val);
+    }
+
+    function renderMarkdownLite(text) {
+      const escaped = escapeHtml(text).replace(/\\\$/g, "$");
+      const lines = escaped.split("\n");
+      let html = "", inList = false;
+      const inlineFormat = s => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) { if (inList) { html += "</ul>"; inList = false; } continue; }
+        if (line.startsWith("- ") || /^\d+\.\s/.test(line)) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${inlineFormat(line.replace(/^(?:-\s+|\d+\.\s+)/, ""))}</li>`;
+        } else {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<p>${inlineFormat(line)}</p>`;
+        }
+      }
+      if (inList) html += "</ul>";
+      return html;
+    }
+
+    function renderProfileMenu() {
+      const wrap = document.getElementById("profileOptionsList");
+      wrap.innerHTML = "";
+      const keys = [...Object.keys(profilesMap), ""];
+      for (const pid of keys) {
+        const p = pid ? profilesMap[pid] : { name: "Guest" };
+        const meta = PROFILE_META[pid] || PROFILE_META[""];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "profile-option" + (pid === activeProfileId ? " active" : "");
+        btn.innerHTML = `
+          <span class="po-emoji">${meta.emoji}</span>
+          <div>
+            <div class="po-title">${escapeHtml(p.name)}${pid === activeProfileId ? " ✓" : ""}</div>
+            <div class="po-sub">${escapeHtml(meta.shortDesc)}</div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          selectProfile(pid);
+          profilePopover.classList.remove("open");
+        });
+        wrap.appendChild(btn);
+      }
+    }
+
+    function renderProfileSidebar(prof) {
+      const p = prof || {};
+      const meta = PROFILE_META[activeProfileId] || PROFILE_META[""];
+      const displayName = p.name || "Guest";
+      document.getElementById("avatarEmoji").textContent = meta.emoji;
+      document.getElementById("avatarName").textContent = displayName;
+      document.getElementById("sidebarEmoji").textContent = meta.emoji;
+      document.getElementById("sidebarName").textContent = displayName;
+      document.getElementById("sidebarGoal").textContent = p.goal || meta.shortDesc;
+
+      const rows = [
+        ["Age", fmtVal(p.age, " yrs")],
+        ["Time Horizon", fmtVal(p.horizon_years, " yrs")],
+        ["Investable Assets", fmtVal(p.investable_assets_usd, "", "$")],
+        ["Emergency Fund", fmtVal(p.emergency_fund_months, " mos")],
+        ["High-APR Debt", p.high_interest_debt_usd != null ? `$${Number(p.high_interest_debt_usd).toLocaleString()}` + (p.high_interest_debt_apr ? ` (${p.high_interest_debt_apr}% APR)` : "") : `<span class="missing">missing</span>`],
+        ["Risk Tolerance", fmtVal(p.risk_tolerance)],
+        ["401(k) Match", fmtVal(p.employer_401k_match)]
+      ];
+      document.getElementById("profileCard").innerHTML = rows.map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+
+      document.getElementById("personalPromptsTitle").textContent = `Suggested for ${displayName}`;
+      const pList = document.getElementById("personalPromptList");
+      pList.innerHTML = "";
+      for (const q of meta.prompts) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "prompt-btn";
+        b.textContent = q;
+        b.addEventListener("click", () => sendMessage(q));
+        pList.appendChild(b);
+      }
+    }
+
+    function syncSimulatorToProfile(prof) {
+      const p = prof || {};
+      const name = p.name || "Guest";
+      const meta = PROFILE_META[activeProfileId] || PROFILE_META[""];
+      document.getElementById("simHeaderTitle").textContent = `${meta.emoji} ${name}'s Portfolio Simulator`;
+      document.getElementById("syncProfileSimBtn").textContent = `Reset to ${name}'s Profile`;
+
+      const initAmt = p.investable_assets_usd != null ? p.investable_assets_usd : 10000;
+      const isRetiringSoon = p.horizon_years != null && p.horizon_years <= 3 && (p.age || 0) >= 55;
+      const moAmt = isRetiringSoon ? 0 : (p.monthly_surplus_usd != null ? p.monthly_surplus_usd : 250);
+      const yrs = isRetiringSoon ? 20 : (p.horizon_years != null ? Math.max(2, Math.min(45, p.horizon_years)) : 20);
+      const wAmt = isRetiringSoon ? Math.round((initAmt * 0.04) / 1000) * 1000 : 0;
+
+      let eqPct = 60;
+      const h = p.liquidity_need_years || p.horizon_years;
+      if (h != null) {
+        if (h <= 3) eqPct = 20;
+        else if (h <= 7) eqPct = 50;
+        else if (h <= 15) eqPct = 75;
+        else eqPct = 90;
+      }
+      if ((p.risk_tolerance || "").toLowerCase() === "conservative") eqPct = Math.max(10, eqPct - 15);
+
+      document.getElementById("simInitial").value = Math.min(1000000, Math.round(initAmt / 500) * 500);
+      document.getElementById("simMonthly").value = Math.min(5000, Math.round(moAmt / 50) * 50);
+      document.getElementById("simYears").value = yrs;
+      document.getElementById("simEquity").value = eqPct;
+      document.getElementById("simFee").value = 0.05;
+      document.getElementById("simWithdraw").value = Math.min(80000, wAmt);
+      updateSimLabels();
+    }
+
+    function selectProfile(pid) {
+      activeProfileId = pid;
+      chatSimContext = null;
+      document.getElementById("simContextBanner").style.display = "none";
+      renderProfileMenu();
+      syncSimulatorToProfile(pid ? profilesMap[pid] : null);
+      resetConversation(`Switched to ${pid ? profilesMap[pid].name : "Guest"} profile. Try one of the suggested questions on the left!`);
+      if (document.getElementById("sub-simulator").classList.contains("active")) {
+        runSimulation();
+      }
+    }
+
+    function resetConversation(welcomeNote) {
+      sessionId = "ui-" + Math.random().toString(36).slice(2, 10);
+      chatLog.innerHTML = "";
+      renderProfileSidebar(activeProfileId ? profilesMap[activeProfileId] : null);
+      const intro = document.createElement("div");
+      intro.className = "msg assistant";
+      intro.innerHTML = `<div class="msg-content"><p>${escapeHtml(welcomeNote || "Welcome to FinAdvisor! Switch profiles anytime via the emoji avatar in the top-right corner.")}</p></div>`;
+      chatLog.appendChild(intro);
+    }
+
+    function appendUserMessage(text) {
+      const el = document.createElement("div");
+      el.className = "msg user";
+      el.textContent = text;
+      chatLog.appendChild(el);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function conceptSvgGraphic(key) {
+      if (key === "compound_interest") {
+        return `<svg viewBox="0 0 460 140" width="460" height="140" xmlns="http://www.w3.org/2000/svg">
+          <rect width="460" height="140" fill="#fff"/>
+          <line x1="40" y1="115" x2="435" y2="115" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="40" y1="15" x2="40" y2="115" stroke="#cbd5e1" stroke-width="1.5"/>
+          <path d="M 40 112 Q 210 105, 320 68 T 425 22 L 425 115 L 40 115 Z" fill="rgba(37,99,235,0.12)"/>
+          <path d="M 40 112 Q 210 105, 320 68 T 425 22" fill="none" stroke="#2563eb" stroke-width="3"/>
+          <line x1="40" y1="112" x2="425" y2="88" stroke="#64748b" stroke-width="2" stroke-dasharray="5,4"/>
+          <circle cx="425" cy="22" r="4.5" fill="#2563eb"/>
+          <circle cx="425" cy="88" r="4" fill="#64748b"/>
+          <text x="315" y="25" font-size="11" font-weight="700" fill="#1d4ed8">Total Growth (~$502k)</text>
+          <text x="305" y="83" font-size="11" fill="#475569">What You Put In ($97.5k)</text>
+          <text x="40" y="131" font-size="10" fill="#64748b">Yr 0</text>
+          <text x="225" y="131" font-size="10" fill="#64748b">Yr 20</text>
+          <text x="405" y="131" font-size="10" fill="#64748b">Yr 40</text>
+        </svg>`;
+      }
+      if (key === "roth_ira") {
+        return `<svg viewBox="0 0 460 105" width="460" height="105" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="18" width="128" height="68" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="74" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">1. Pay Tax Today</text>
+          <text x="74" y="60" text-anchor="middle" font-size="10" fill="#475569">Low bracket now</text>
+          <text x="74" y="73" text-anchor="middle" font-size="10" fill="#475569">(after-tax dollars)</text>
+          <path d="M 142 52 L 162 52" stroke="#2563eb" stroke-width="2.5"/>
+          <polygon points="162,47 170,52 162,57" fill="#2563eb"/>
+          <rect x="172" y="18" width="128" height="68" rx="10" fill="#ecfdf5" stroke="#86efac"/>
+          <text x="236" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">2. Grow Tax-Free</text>
+          <text x="236" y="60" text-anchor="middle" font-size="10" fill="#475569">Decades of</text>
+          <text x="236" y="73" text-anchor="middle" font-size="10" fill="#475569">compounding</text>
+          <path d="M 304 52 L 324 52" stroke="#16a34a" stroke-width="2.5"/>
+          <polygon points="324,47 332,52 324,57" fill="#16a34a"/>
+          <rect x="334" y="18" width="118" height="68" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+          <text x="393" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">3. $0 Tax Later</text>
+          <text x="393" y="60" text-anchor="middle" font-size="10" fill="#166534">Qualified retirement</text>
+          <text x="393" y="73" text-anchor="middle" font-size="10" fill="#166534">withdrawals</text>
+        </svg>`;
+      }
+      if (key === "expense_ratio") {
+        return `<svg viewBox="0 0 460 110" width="460" height="110" xmlns="http://www.w3.org/2000/svg">
+          <text x="12" y="26" font-size="12" font-weight="700" fill="#0f172a">0.03% Index ETF</text>
+          <rect x="145" y="12" width="240" height="22" rx="6" fill="#2563eb"/>
+          <text x="393" y="28" font-size="12" font-weight="700" fill="#1d4ed8">$30 / yr</text>
+          <text x="12" y="72" font-size="12" font-weight="700" fill="#0f172a">1.00% Active Fund</text>
+          <rect x="145" y="58" width="185" height="22" rx="6" fill="#d97706"/>
+          <rect x="330" y="58" width="55" height="22" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-dasharray="3,2"/>
+          <text x="393" y="74" font-size="12" font-weight="700" fill="#b91c1c">$1,000 / yr</text>
+          <text x="145" y="100" font-size="11" fill="#64748b">Annual fee per $100,000 invested — fee drag compounds every year.</text>
+        </svg>`;
+      }
+      if (key === "sequence_of_returns_risk") {
+        return `<svg viewBox="0 0 460 130" width="460" height="130" xmlns="http://www.w3.org/2000/svg">
+          <line x1="35" y1="108" x2="435" y2="108" stroke="#cbd5e1" stroke-width="1.5"/>
+          <path d="M 35 45 L 140 32 L 260 28 L 425 22" fill="none" stroke="#16a34a" stroke-width="2.5"/>
+          <path d="M 35 45 L 95 82 L 210 90 L 340 100 L 425 106" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6,3"/>
+          <text x="270" y="20" font-size="11" font-weight="700" fill="#166534">Steady Early Years</text>
+          <text x="220" y="84" font-size="11" font-weight="700" fill="#b91c1c">Early -25% Drop + Withdrawals</text>
+          <text x="35" y="123" font-size="10" fill="#64748b">Retirement Start</text>
+          <text x="375" y="123" font-size="10" fill="#64748b">Year 20</text>
+        </svg>`;
+      }
+      if (key === "diversification") {
+        return `<svg viewBox="0 0 460 105" width="460" height="105" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="16" width="190" height="74" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+          <text x="109" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">Single Stock (1 Basket)</text>
+          <circle cx="109" cy="64" r="14" fill="#dc2626"/>
+          <text x="109" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">100%</text>
+          <rect x="234" y="16" width="212" height="74" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="340" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">Broad Index ETF (500–3,500+)</text>
+          <circle cx="275" cy="64" r="9" fill="#2563eb"/><circle cx="301" cy="64" r="9" fill="#0ea5e9"/><circle cx="327" cy="64" r="9" fill="#14b8a6"/><circle cx="353" cy="64" r="9" fill="#16a34a"/><circle cx="379" cy="64" r="9" fill="#6366f1"/><circle cx="405" cy="64" r="9" fill="#8b5cf6"/>
+        </svg>`;
+      }
+      if (key === "bond_duration") {
+        return `<svg viewBox="0 0 460 105" width="460" height="105" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="230,66 214,90 246,90" fill="#64748b"/>
+          <line x1="70" y1="42" x2="390" y2="74" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+          <rect x="52" y="16" width="120" height="24" rx="6" fill="#fee2e2" stroke="#ef4444"/>
+          <text x="112" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">Interest Rates ↑</text>
+          <rect x="288" y="48" width="124" height="24" rx="6" fill="#eff6ff" stroke="#2563eb"/>
+          <text x="350" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Bond Prices ↓</text>
+        </svg>`;
+      }
+      if (key === "emergency_fund") {
+        return `<svg viewBox="0 0 460 95" width="460" height="95" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="24" width="428" height="26" rx="13" fill="#e2e8f0"/>
+          <rect x="16" y="24" width="260" height="26" rx="13" fill="#14b8a6"/>
+          <text x="146" y="41" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">3–6 Months Cash Reserve (HYSA / T-Bills)</text>
+          <text x="360" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">Then Invest →</text>
+          <text x="16" y="72" font-size="11" fill="#64748b">Absorbs layoffs &amp; surprise bills so you never sell stocks at a loss.</text>
+        </svg>`;
+      }
+      if (key === "dollar_cost_averaging") {
+        return `<svg viewBox="0 0 460 115" width="460" height="115" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 25 55 Q 90 20, 155 60 T 285 62 T 430 35" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+          <circle cx="80" cy="36" r="5" fill="#1d4ed8"/><text x="80" y="24" text-anchor="middle" font-size="10" fill="#475569">Fewer shares</text>
+          <circle cx="190" cy="76" r="7" fill="#16a34a"/><text x="190" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#166534">More shares on dip</text>
+          <circle cx="315" cy="46" r="5" fill="#1d4ed8"/>
+          <circle cx="410" cy="39" r="5" fill="#1d4ed8"/>
+        </svg>`;
+      }
+      return "";
+    }
+
+    function buildVisualCards(data) {
+      const stack = document.createElement("div");
+      stack.className = "viz-stack";
+      const renderedTools = new Set();
+
+      for (const tc of (data.tool_calls || [])) {
+        if (!tc.result || !tc.result.ok) continue;
+        const d = tc.result.data || {};
+        const prov = tc.result.provenance || {};
+
+        if (tc.tool === "get_market_quote" && d.price != null) {
+          renderedTools.add("get_market_quote");
+          const chg = Number(d.change_pct || 0);
+          const chgCls = chg >= 0 ? "pos" : "neg";
+          const lo = Number(d.week_52_low || d.price * 0.8);
+          const hi = Number(d.week_52_high || d.price * 1.2);
+          const pctPos = hi > lo ? Math.max(0, Math.min(100, ((d.price - lo) / (hi - lo)) * 100)) : 50;
+          const card = document.createElement("div");
+          card.className = "mini-card";
+          card.innerHTML = `
+            <div class="mini-head">
+              <div><span class="mini-title">${escapeHtml(d.symbol)}</span> <span class="mini-sub">${escapeHtml(d.name || "")}</span></div>
+              <span class="badge ${escapeHtml(prov.data_mode || "")}">${escapeHtml(prov.data_mode || "")} · ${prov.age_hours != null ? prov.age_hours + "h" : ""}</span>
+            </div>
+            <div class="stat-row">
+              <div class="stat-tile"><div class="sl">Price</div><div class="sv">$${Number(d.price).toFixed(2)}</div></div>
+              <div class="stat-tile"><div class="sl">1D Change</div><div class="sv ${chgCls}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</div></div>
+              <div class="stat-tile"><div class="sl">1Y Return</div><div class="sv ${Number(d.return_1y_pct || 0) >= 0 ? "pos" : "neg"}">${d.return_1y_pct != null ? (d.return_1y_pct >= 0 ? "+" : "") + d.return_1y_pct + "%" : "N/A"}</div></div>
+              <div class="stat-tile"><div class="sl">Volatility</div><div class="sv">${d.annualized_volatility_pct != null ? d.annualized_volatility_pct + "%" : "N/A"}</div></div>
+            </div>
+            <div class="range-wrap">
+              <div class="range-labels"><span>52W Low $${lo.toFixed(2)}</span><span>52W High $${hi.toFixed(2)}</span></div>
+              <div class="range-track"><div class="range-dot" style="left:${pctPos.toFixed(1)}%;"></div></div>
+            </div>
+          `;
+          stack.appendChild(card);
+        } else if (tc.tool === "get_macro_rates" && Array.isArray(d.rates)) {
+          renderedTools.add("get_macro_rates");
+          const card = document.createElement("div");
+          card.className = "mini-card";
+          const tiles = d.rates.slice(0, 4).map(r => `<div class="stat-tile"><div class="sl">${escapeHtml(r.security.replace("Treasury ", "T-").replace("Inflation-Protected Securities (TIPS)", "TIPS"))}</div><div class="sv">${Number(r.avg_interest_rate_pct).toFixed(2)}%</div></div>`).join("");
+          card.innerHTML = `<div class="mini-head"><span class="mini-title">U.S. Treasury Rates</span><span class="mini-sub">as of ${escapeHtml(d.record_date || "")} · ${escapeHtml(prov.data_mode || "")}</span></div><div class="stat-row">${tiles}</div>`;
+          stack.appendChild(card);
+        } else if (tc.tool === "analyze_portfolio_scenario") {
+          renderedTools.add("analyze_portfolio_scenario");
+          const a = d.assumptions || {};
+          const card = document.createElement("div");
+          card.className = "mini-card";
+          if (d.withdrawal_stress_test) {
+            const ws = d.withdrawal_stress_test;
+            const maxVal = Math.max(a.initial_amount_usd || 1, ws.ending_balance_steady_usd || 1, ws.ending_balance_after_year1_shock_usd || 1);
+            card.innerHTML = `
+              <div class="mini-head"><span class="mini-title">Retirement Withdrawal Stress Test (${a.years} yrs)</span><span class="mini-sub">${fmtMoney(ws.annual_withdrawal_usd)}/yr (${ws.initial_withdrawal_rate_pct}% rate)</span></div>
+              <div class="bar-chart">
+                <div class="bar-row"><span>Starting Balance</span><div class="bar-track"><div class="bar-fill" style="width:${(a.initial_amount_usd/maxVal*100).toFixed(1)}%; background:#64748b;"></div></div><span class="bar-val">${fmtMoney(a.initial_amount_usd)}</span></div>
+                <div class="bar-row"><span>Steady Return</span><div class="bar-track"><div class="bar-fill" style="width:${(ws.ending_balance_steady_usd/maxVal*100).toFixed(1)}%; background:#2563eb;"></div></div><span class="bar-val">${fmtMoney(ws.ending_balance_steady_usd)}</span></div>
+                <div class="bar-row"><span>Yr-1 -${ws.year1_shock_pct}% Shock</span><div class="bar-track"><div class="bar-fill" style="width:${(ws.ending_balance_after_year1_shock_usd/maxVal*100).toFixed(1)}%; background:#dc2626;"></div></div><span class="bar-val">${fmtMoney(ws.ending_balance_after_year1_shock_usd)}</span></div>
+              </div>`;
+          } else {
+            const fc = d.fee_comparison;
+            const maxVal = Math.max(d.projected_nominal_usd || 1, d.total_contributed_usd || 1);
+            const feeRow = fc ? `<div class="bar-row"><span>1.00% High-Fee</span><div class="bar-track"><div class="bar-fill" style="width:${(fc.comparison_nominal_usd/maxVal*100).toFixed(1)}%; background:#d97706;"></div></div><span class="bar-val">${fmtMoney(fc.comparison_nominal_usd)}</span></div>` : "";
+            card.innerHTML = `
+              <div class="mini-head"><span class="mini-title">${a.years}-Year Growth Projection</span><span class="mini-sub">${a.gross_annual_return_pct}% gross · ${a.expense_ratio_pct}% fee</span></div>
+              <div class="bar-chart">
+                <div class="bar-row"><span>Contributed</span><div class="bar-track"><div class="bar-fill" style="width:${(d.total_contributed_usd/maxVal*100).toFixed(1)}%; background:#64748b;"></div></div><span class="bar-val">${fmtMoney(d.total_contributed_usd)}</span></div>
+                <div class="bar-row"><span>Projected (${a.expense_ratio_pct}%)</span><div class="bar-track"><div class="bar-fill" style="width:${(d.projected_nominal_usd/maxVal*100).toFixed(1)}%; background:#2563eb;"></div></div><span class="bar-val">${fmtMoney(d.projected_nominal_usd)}</span></div>
+                <div class="bar-row"><span>Real (Inflation Adj.)</span><div class="bar-track"><div class="bar-fill" style="width:${(d.projected_real_usd/maxVal*100).toFixed(1)}%; background:#14b8a6;"></div></div><span class="bar-val">${fmtMoney(d.projected_real_usd)}</span></div>
+                ${feeRow}
+              </div>
+              ${fc ? `<div class="mini-sub" style="margin-top:6px;">Fee drag vs. 1.00% fund: <strong>${fmtMoney(fc.fee_drag_usd)}</strong> saved with low-cost indexing.</div>` : ""}`;
+          }
+          stack.appendChild(card);
+        } else if (tc.tool === "lookup_financial_concept" && d.title) {
+          renderedTools.add("lookup_financial_concept");
+          const expLevel = (data.updated_profile && data.updated_profile.experience_level) ? data.updated_profile.experience_level.toLowerCase() : "beginner";
+          const isBeginner = expLevel === "beginner";
+          const svg = conceptSvgGraphic(d.concept_key || "");
+          const mainExpl = isBeginner && d.beginner_explanation ? d.beginner_explanation : (d.definition || "");
+
+          if (data.intent === "concept_explanation") {
+            const card = document.createElement("div");
+            card.className = "concept-card";
+            const srcLink = prov.source_url && prov.source_url.startsWith("http")
+              ? `<a href="${escapeHtml(prov.source_url)}" target="_blank" rel="noopener">${escapeHtml(prov.source_name || "Source")}</a>`
+              : escapeHtml(prov.source_name || "");
+            card.innerHTML = `
+              <div class="mini-head">
+                <span class="mini-title">${escapeHtml(d.title)}</span>
+                <span class="badge ${isBeginner ? "live" : "cache"}">${isBeginner ? "Plain-English Mode" : "Technical Mode"}</span>
+              </div>
+              <div class="msg-content">${renderMarkdownLite(mainExpl)}</div>
+              ${svg ? `<div class="concept-svg">${svg}</div>` : ""}
+              ${d.example ? `<div class="concept-example"><strong>Example:</strong> ${escapeHtml(d.example)}</div>` : ""}
+              ${d.formula ? (isBeginner
+                ? `<details style="margin-top:8px; font-size:12px; color:var(--muted);"><summary style="cursor:pointer;">Show formula &amp; formal definition</summary><div style="margin-top:5px;"><code>${escapeHtml(d.formula)}</code><div style="margin-top:4px;">${escapeHtml(d.definition || "")}</div></div></details>`
+                : `<div style="margin-top:8px; font-size:12px;"><strong>Formula:</strong> <code>${escapeHtml(d.formula)}</code></div>`) : ""}
+              <div class="mini-sub" style="margin-top:8px;">Source: ${srcLink}</div>
+            `;
+            stack.appendChild(card);
+          } else {
+            const det = document.createElement("details");
+            det.className = "concept-pill";
+            det.innerHTML = `<summary>Concept: ${escapeHtml(d.title)} — <span style="font-weight:400; color:var(--muted);">${escapeHtml(d.key_takeaway || "")}</span></summary><div style="margin-top:6px;">${renderMarkdownLite(mainExpl)}</div>${svg ? `<div class="concept-svg">${svg}</div>` : ""}${d.formula ? `<div style="margin-top:4px;"><code>${escapeHtml(d.formula)}</code></div>` : ""}`;
+            stack.appendChild(det);
+          }
+        }
+      }
+
+      const allocMatch = (data.answer || "").match(/~(\d{1,3})%[–-](\d{1,3})%\s+broadly diversified equities\s*\/\s*~(\d{1,3})%[–-](\d{1,3})%/i);
+      if (allocMatch) {
+        const eqMid = Math.round((Number(allocMatch[1]) + Number(allocMatch[2])) / 2);
+        const card = document.createElement("div");
+        card.className = "mini-card";
+        card.innerHTML = `<div class="mini-head"><span class="mini-title">Illustrative Target Allocation</span><span class="mini-sub">Equities ${allocMatch[1]}–${allocMatch[2]}% · Bonds/Cash ${allocMatch[3]}–${allocMatch[4]}%</span></div><div class="alloc-bar"><div class="alloc-eq" style="width:${eqMid}%;"></div><div class="alloc-bd" style="width:${100 - eqMid}%;"></div></div><div class="range-labels"><span>Equities (~${eqMid}%)</span><span>Bonds &amp; Cash (~${100 - eqMid}%)</span></div>`;
+        stack.appendChild(card);
+      }
+      return { stack, renderedTools };
+    }
+
+    function filterRedundantProse(answer, renderedTools) {
+      if (!renderedTools.size) return { mainText: answer, uncertainty: "" };
+      const blocks = String(answer || "").split(/\n\n+/);
+      const kept = [];
+      let uncertainty = "";
+      for (const b of blocks) {
+        const t = b.trim();
+        if (t.startsWith("**Uncertainty & Scope:**")) { uncertainty = t.replace("**Uncertainty & Scope:**", "").trim(); continue; }
+        if (renderedTools.has("get_market_quote") && t.startsWith("**Market Data —")) continue;
+        if (renderedTools.has("get_macro_rates") && t.startsWith("**U.S. Treasury Benchmark Rates")) continue;
+        if (renderedTools.has("analyze_portfolio_scenario") && (t.startsWith("**Scenario Projection") || t.startsWith("**Retirement Withdrawal Stress Test"))) continue;
+        if (renderedTools.has("lookup_financial_concept") && t.includes("*Source:*") && !t.startsWith("**Decision Framework") && !t.startsWith("**Recent Market News")) continue;
+        kept.push(t);
+      }
+      return { mainText: kept.join("\n\n"), uncertainty };
+    }
+
+    function appendAssistantMessage(data) {
+      const el = document.createElement("div");
+      el.className = "msg assistant";
+
+      const { stack, renderedTools } = buildVisualCards(data);
+      if (stack.children.length > 0) el.appendChild(stack);
+
+      const { mainText, uncertainty } = filterRedundantProse(data.answer || "", renderedTools);
+      if (mainText) {
+        const content = document.createElement("div");
+        content.className = "msg-content";
+        content.innerHTML = renderMarkdownLite(mainText);
+        el.appendChild(content);
+      }
+      if (uncertainty) {
+        const foot = document.createElement("div");
+        foot.className = "uncertainty-foot";
+        foot.textContent = uncertainty;
+        el.appendChild(foot);
+      }
+
+      const actionRow = document.createElement("div");
+      actionRow.className = "action-row";
+      const seenTickers = new Set();
+      let quotedSingleStock = null, calcAssumption = null, withdrawalAssumption = null;
+      for (const tc of (data.tool_calls || [])) {
+        if (tc.tool === "get_market_quote" && tc.result && tc.result.ok && tc.result.data.symbol) {
+          const sym = tc.result.data.symbol;
+          if ((tc.result.data.asset_type || "").toLowerCase().includes("single stock") || (tc.result.data.annualized_volatility_pct || 0) >= 30) {
+            quotedSingleStock = { symbol: sym, vol: tc.result.data.annualized_volatility_pct || 45 };
+          }
+          if (!seenTickers.has(sym)) {
+            seenTickers.add(sym);
+            const btn = document.createElement("button");
+            btn.type = "button"; btn.className = "jump-btn";
+            btn.textContent = `Compare ${sym} vs. SPY in Risk Lab →`;
+            btn.addEventListener("click", () => { activeTicker = sym; activeNewsQuery = sym; switchPage("general"); });
+            actionRow.appendChild(btn);
+          }
+        }
+        if (tc.tool === "analyze_portfolio_scenario" && tc.result && tc.result.ok) {
+          calcAssumption = tc.result.data.assumptions || null;
+          withdrawalAssumption = tc.result.data.withdrawal_stress_test || null;
+        }
+      }
+      if (data.intent === "investment_advice" || calcAssumption) {
+        const allocM = (data.answer || "").match(/~(\d{1,3})%[–-](\d{1,3})%\s+broadly diversified equities/i);
+        const recEq = allocM ? Math.round((Number(allocM[1]) + Number(allocM[2])) / 2 / 5) * 5 : 80;
+        const simBtn = document.createElement("button");
+        simBtn.type = "button"; simBtn.className = "jump-btn";
+        simBtn.textContent = `Simulate This ${recEq}/${100 - recEq} Index Plan →`;
+        simBtn.addEventListener("click", () => {
+          const p = data.updated_profile || {};
+          const initAmt = calcAssumption && calcAssumption.initial_amount_usd != null ? calcAssumption.initial_amount_usd : (p.investable_assets_usd != null ? p.investable_assets_usd : 10000);
+          const moAmt = calcAssumption && calcAssumption.monthly_contribution_usd != null ? calcAssumption.monthly_contribution_usd : (p.monthly_surplus_usd != null ? p.monthly_surplus_usd : 200);
+          const yrs = calcAssumption && calcAssumption.years != null ? calcAssumption.years : (p.horizon_years != null ? p.horizon_years : 20);
+          const fee = calcAssumption && calcAssumption.expense_ratio_pct != null ? calcAssumption.expense_ratio_pct : 0.05;
+          const wAmt = withdrawalAssumption && withdrawalAssumption.annual_withdrawal_usd != null ? withdrawalAssumption.annual_withdrawal_usd : 0;
+
+          document.getElementById("simInitial").value = Math.min(1000000, Math.round(initAmt / 500) * 500);
+          document.getElementById("simMonthly").value = Math.min(5000, Math.round(moAmt / 50) * 50);
+          document.getElementById("simYears").value = Math.max(2, Math.min(45, yrs));
+          document.getElementById("simEquity").value = Math.max(0, Math.min(100, recEq));
+          document.getElementById("simFee").value = Math.max(0, Math.min(1.5, Math.round(fee * 20) / 20));
+          document.getElementById("simWithdraw").value = Math.min(80000, Math.round(wAmt / 1000) * 1000);
+          document.getElementById("simEqRet").value = 8.0;
+          document.getElementById("simEqVol").value = 16.0;
+          document.getElementById("simBdRet").value = 4.0;
+          document.getElementById("simBdVol").value = 5.0;
+          document.getElementById("simCorr").value = 0.15;
+
+          chatSimContext = { profileName: p.name || "Your", recEq, initAmt, moAmt, yrs, fee, wAmt, quotedSingleStock };
+          const banner = document.getElementById("simContextBanner");
+          banner.style.display = "flex";
+          document.getElementById("simContextText").innerHTML =
+            `<strong>Continuing from ${escapeHtml(chatSimContext.profileName)}'s chat:</strong> Simulating the recommended <strong>${recEq}/${100 - recEq} Broad Index Plan</strong> ($${Math.round(initAmt).toLocaleString()} initial${moAmt ? ` + $${Math.round(moAmt).toLocaleString()}/mo` : ""}${wAmt ? ` − $${Math.round(wAmt).toLocaleString()}/yr withdrawal` : ""}, ${yrs} yrs, ${fee.toFixed(2)}% fee).` +
+            (quotedSingleStock ? ` Try the <strong>${escapeHtml(quotedSingleStock.symbol)} concentration</strong> follow-up below!` : "");
+          switchPersonalSub("simulator");
+        });
+        actionRow.appendChild(simBtn);
+      }
+      if (actionRow.children.length > 0) el.appendChild(actionRow);
+
+      const meta = document.createElement("div");
+      meta.className = "meta-row";
+      const badges = [`<span class="badge">intent: ${escapeHtml(data.intent)}</span>`];
+      if (data.latency && data.latency.total_ms != null) badges.push(`<span class="badge">${data.latency.total_ms.toFixed(2)} ms</span>`);
+      badges.push(`<span class="badge">tools: ${(data.tool_calls || []).length}</span>`);
+      if (data.boundary_triggered) badges.push(`<span class="badge boundary">boundary: ${escapeHtml(data.boundary_triggered)}</span>`);
+      meta.innerHTML = badges.join("");
+      el.appendChild(meta);
+
+      const details = document.createElement("details");
+      details.className = "inspector";
+      details.innerHTML = `<summary>Inspect provenance, tools &amp; latency</summary>`;
+      const body = document.createElement("div");
+      body.className = "inspector-body";
+      if ((data.tool_calls || []).length > 0) {
+        for (const tc of data.tool_calls) {
+          const prov = (tc.result && tc.result.provenance) || {};
+          const item = document.createElement("div");
+          item.className = "tool-item";
+          const link = prov.source_url && prov.source_url.startsWith("http")
+            ? `<a href="${escapeHtml(prov.source_url)}" target="_blank" rel="noopener">${escapeHtml(prov.source_name || prov.source_url)}</a>`
+            : escapeHtml(prov.source_name || "Local engine");
+          item.innerHTML = `<div><strong>${escapeHtml(tc.tool)}</strong> <code>${escapeHtml(JSON.stringify(tc.arguments))}</code> (${tc.result.exec_ms} ms)</div><div>Source: ${link} · mode: <code>${escapeHtml(prov.data_mode || "")}</code> · as_of: <code>${escapeHtml(prov.as_of_utc || "")}</code></div>`;
+          body.appendChild(item);
+        }
+      } else {
+        const item = document.createElement("div");
+        item.className = "tool-item";
+        item.textContent = "No external tools invoked for this turn.";
+        body.appendChild(item);
+      }
+      if (data.latency) {
+        const lat = document.createElement("div");
+        lat.className = "tool-item";
+        lat.innerHTML = `<strong>Latency (ms):</strong> profile=${data.latency.profile_extract_ms}, boundary=${data.latency.boundary_check_ms}, planner=${data.latency.planner_ms}, tools=${data.latency.tool_exec_ms}, synth=${data.latency.response_synth_ms}, total=${data.latency.total_ms}`;
+        body.appendChild(lat);
+      }
+      details.appendChild(body);
+      el.appendChild(details);
+      chatLog.appendChild(el);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    async function sendMessage(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      switchPersonalSub("chat");
+      appendUserMessage(trimmed);
+      messageInput.value = "";
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, profile_id: activeProfileId || null, message: trimmed })
+        });
+        const data = await res.json();
+        if (!res.ok) appendAssistantMessage({ answer: `Error: ${data.error || res.statusText}`, intent: "error" });
+        else {
+          appendAssistantMessage(data);
+          if (data.updated_profile) renderProfileSidebar(data.updated_profile);
+        }
+      } catch (err) {
+        appendAssistantMessage({ answer: `Network error: ${err.message}`, intent: "error" });
+      } finally {
+        sendBtn.disabled = false;
+        messageInput.focus();
+      }
+    }
+
+    /* ================= GLOSSARY PAGE ================= */
+    async function loadGlossary() {
+      if (!glossaryEntries.length) {
+        try {
+          const res = await fetch("/api/glossary");
+          const data = await res.json();
+          glossaryEntries = data.entries || [];
+        } catch (err) {
+          document.getElementById("glossaryGrid").innerHTML = `<div class="tool-item">Error loading glossary: ${escapeHtml(err.message)}</div>`;
+          return;
+        }
+      }
+      renderGlossary();
+    }
+
+    function renderGlossary() {
+      const q = (document.getElementById("glossarySearch").value || "").trim().toLowerCase();
+      const grid = document.getElementById("glossaryGrid");
+      const filtered = glossaryEntries.filter(e => {
+        if (activeGlossaryCat !== "All" && e.category !== activeGlossaryCat) return false;
+        if (!q) return true;
+        return (e.title + " " + e.plain + " " + e.category).toLowerCase().includes(q);
+      });
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="tool-item">No glossary terms match "${escapeHtml(q)}".</div>`;
+        return;
+      }
+      grid.innerHTML = "";
+      for (const e of filtered) {
+        const card = document.createElement("div");
+        card.className = "concept-card";
+        const svg = e.has_graphic ? conceptSvgGraphic(e.key) : "";
+        card.innerHTML = `
+          <div class="mini-head">
+            <span class="mini-title">${escapeHtml(e.title)}</span>
+            <span class="badge">${escapeHtml(e.category)}</span>
+          </div>
+          <div class="msg-content" style="font-size:13px;">${renderMarkdownLite(e.plain)}</div>
+          ${svg ? `<div class="concept-svg">${svg}</div>` : ""}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; font-size:12px;">
+            <a href="${escapeHtml(e.source_url)}" target="_blank" rel="noopener" style="color:var(--accent); font-weight:600; text-decoration:none;">${escapeHtml(e.source_name)} ↗</a>
+          </div>
+        `;
+        const askBtn = document.createElement("button");
+        askBtn.type = "button";
+        askBtn.className = "jump-btn";
+        askBtn.style.marginTop = "8px";
+        askBtn.textContent = `Ask FinAdvisor about ${e.title.split(" (")[0]} →`;
+        askBtn.addEventListener("click", () => sendMessage(`Explain ${e.title} and how it applies to my situation.`));
+        card.appendChild(askBtn);
+        grid.appendChild(card);
+      }
+    }
+
+    /* ================= NEWS & IDEAS (GENERAL PAGE) ================= */
+    async function loadNews(query) {
+      activeNewsQuery = query || "stock market investing";
+      document.querySelectorAll("#newsChips .chip").forEach(c => c.classList.toggle("active", c.dataset.q === activeNewsQuery));
+      document.getElementById("newsQueryBadge").textContent = `Showing: ${activeNewsQuery}`;
+      const badge = document.getElementById("newsModeBadge");
+      const list = document.getElementById("newsList");
+      badge.textContent = "loading...";
+      try {
+        const res = await fetch(`/api/news?q=${encodeURIComponent(activeNewsQuery)}&limit=6`);
+        const payload = await res.json();
+        const prov = payload.provenance || {};
+        badge.textContent = prov.data_mode || "unknown";
+        badge.className = `badge ${prov.data_mode || ""}`;
+        document.getElementById("newsProvenance").textContent = `Source: ${prov.source_name} · as_of: ${prov.as_of_utc} · ${prov.freshness_note || ""}`;
+        const articles = (payload.data && payload.data.articles) || [];
+        list.innerHTML = articles.length ? "" : `<div class="tool-item">No articles found.</div>`;
+        for (const art of articles) {
+          const item = document.createElement("div");
+          item.className = "tool-item"; item.style.padding = "12px";
+          const tierClass = art.source_tier === "syndicated_pr" ? "snapshot_fallback" : (art.source_tier === "financial_press" ? "live" : "");
+          const tierLabel = art.source_tier === "syndicated_pr" ? "Syndicated PR — Verify" : art.source_tier.replace(/_/g, " ");
+          const tickersHtml = (art.related_tickers || []).map(t => `<span class="badge">${escapeHtml(t)}</span>`).join(" ");
+          item.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+              <a href="${escapeHtml(art.link)}" target="_blank" rel="noopener" style="font-weight:700; font-size:14px; flex:1;">${escapeHtml(art.title)}</a>
+              <span class="badge ${tierClass}">${escapeHtml(tierLabel)}</span>
+            </div>
+            <div style="margin-top:6px; color:var(--muted); font-size:12px;">${escapeHtml(art.publisher)} · <code>${escapeHtml(art.published_at_utc)}</code> (${art.age_hours != null ? art.age_hours + "h ago" : ""}) ${tickersHtml}</div>
+            <div style="margin-top:4px; color:var(--muted); font-size:12px;">${escapeHtml(art.tier_note || "")}</div>
+          `;
+          const actRow = document.createElement("div");
+          actRow.className = "action-row"; actRow.style.marginTop = "8px";
+          const evalBtn = document.createElement("button");
+          evalBtn.type = "button"; evalBtn.className = "jump-btn";
+          evalBtn.textContent = "Evaluate for my profile →";
+          evalBtn.addEventListener("click", () => sendMessage(`What do you think of this news idea for my circumstances: "${art.title}" (${art.publisher})?`));
+          actRow.appendChild(evalBtn);
+          if (art.related_tickers && art.related_tickers.length > 0) {
+            const cBtn = document.createElement("button");
+            cBtn.type = "button"; cBtn.className = "chip";
+            cBtn.textContent = `Load ${art.related_tickers[0]} Chart ↑`;
+            cBtn.addEventListener("click", () => { activeTicker = art.related_tickers[0]; loadCandles(activeTicker); document.getElementById("page-general").querySelector(".viz-scroll").scrollTo({ top: 0, behavior: "smooth" }); });
+            actRow.appendChild(cBtn);
+          }
+          item.appendChild(actRow);
+          list.appendChild(item);
+        }
+      } catch (err) {
+        list.innerHTML = `<div class="tool-item">Error loading news: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    /* ================= RISK & TIMING LAB (GENERAL PAGE) ================= */
+    function computeCandleStats(candles) {
+      if (!candles.length) return null;
+      const periodRet = ((candles[candles.length - 1].close / candles[0].open) - 1) * 100;
+      let peak = candles[0].high, maxDD = 0, worstDay = 0;
+      const logRets = [];
+      for (let i = 0; i < candles.length; i++) {
+        if (candles[i].high > peak) peak = candles[i].high;
+        const dd = ((candles[i].low - peak) / peak) * 100;
+        if (dd < maxDD) maxDD = dd;
+        if (i > 0) {
+          const dRet = ((candles[i].close / candles[i - 1].close) - 1) * 100;
+          if (dRet < worstDay) worstDay = dRet;
+          logRets.push(Math.log(candles[i].close / candles[i - 1].close));
+        }
+      }
+      let annVol = 0;
+      if (logRets.length > 1) {
+        const mean = logRets.reduce((a, b) => a + b, 0) / logRets.length;
+        annVol = Math.sqrt(logRets.reduce((a, b) => a + (b - mean) ** 2, 0) / (logRets.length - 1)) * Math.sqrt(252) * 100;
+      }
+      return { periodRet, maxDD, worstDay, annVol };
+    }
+
+    function renderPaperTradeBox() {
+      const box = document.getElementById("paperTradeBox");
+      if (!candleData.length) return;
+      const stake = 10000;
+      const bhEnd = (stake / candleData[0].open) * candleData[candleData.length - 1].close;
+      const bhPct = ((bhEnd / stake) - 1) * 100;
+      // Weekly DCA (every 5 trading days)
+      const dcaIndices = [];
+      for (let i = 0; i < candleData.length; i += 5) dcaIndices.push(i);
+      const perSlice = stake / dcaIndices.length;
+      let dcaShares = 0;
+      for (const idx of dcaIndices) dcaShares += perSlice / candleData[idx].close;
+      const dcaEnd = dcaShares * candleData[candleData.length - 1].close;
+      const dcaPct = ((dcaEnd / stake) - 1) * 100;
+
+      // "Missed the Best 3 Days" test
+      const dailyMoves = [];
+      for (let i = 1; i < candleData.length; i++) {
+        dailyMoves.push({ idx: i, ret: (candleData[i].close / candleData[i - 1].close) - 1 });
+      }
+      const best3 = new Set(
+        dailyMoves.slice().sort((a, b) => b.ret - a.ret).slice(0, 3).map(m => m.idx)
+      );
+      let missedVal = stake;
+      for (const m of dailyMoves) {
+        if (!best3.has(m.idx)) missedVal *= (1 + m.ret);
+      }
+      const missedPct = ((missedVal / stake) - 1) * 100;
+
+      if (tradeBuyIdx === null) {
+        box.innerHTML = `<strong>Paper-Trade &amp; Timing Sandbox ($10,000 stake):</strong> Click any bar to set a simulated <strong>Buy</strong> date, then a later bar to <strong>Sell</strong>.<br/>` +
+          `<div style="margin-top:6px;">• <strong>Buy &amp; Hold (${candleData.length}d):</strong> $${Math.round(bhEnd).toLocaleString()} (${bhPct >= 0 ? "+" : ""}${bhPct.toFixed(2)}%)<br/>` +
+          `• <strong>Weekly DCA (${dcaIndices.length} slices):</strong> $${Math.round(dcaEnd).toLocaleString()} (${dcaPct >= 0 ? "+" : ""}${dcaPct.toFixed(2)}%)<br/>` +
+          `• <strong>Missed Just the 3 Best Days:</strong> $${Math.round(missedVal).toLocaleString()} (${missedPct >= 0 ? "+" : ""}${missedPct.toFixed(2)}%) — <span style="color:var(--muted);">sitting in cash on a few big rebound days can sharply cut returns.</span></div>`;
+        return;
+      }
+      const buyC = candleData[tradeBuyIdx];
+      if (tradeSellIdx === null) {
+        box.innerHTML = `<strong>Buy set:</strong> ${buyC.date} @ <code>$${buyC.close.toFixed(2)}</code>. Click a later candlestick to set your simulated <strong>Sell</strong> date.`;
+        return;
+      }
+      const sellC = candleData[tradeSellIdx];
+      const tradeEnd = (stake / buyC.close) * sellC.close;
+      const tradePct = ((tradeEnd / stake) - 1) * 100;
+      const preTaxGain = tradeEnd - stake;
+      const afterShortTaxEnd = preTaxGain > 0 ? stake + preTaxGain * (1 - 0.22) : tradeEnd;
+      const afterLongTaxEnd = preTaxGain > 0 ? stake + preTaxGain * (1 - 0.15) : tradeEnd;
+      const taxLine = preTaxGain > 0
+        ? `• <strong>Tax-Friction Illustration:</strong> After est. 22% short-term tax = <strong>$${Math.round(afterShortTaxEnd).toLocaleString()}</strong> vs. 15% long-term rate (&gt;1 yr hold) = <strong>$${Math.round(afterLongTaxEnd).toLocaleString()}</strong>.<br/>`
+        : "";
+      const vsBh = tradePct - bhPct;
+      box.innerHTML = `
+        <div><strong>Simulated Paper Trade ($10,000, ${activeTicker}):</strong> Buy ${buyC.date} @ <code>$${buyC.close.toFixed(2)}</code> → Sell ${sellC.date} @ <code>$${sellC.close.toFixed(2)}</code></div>
+        <div style="margin-top:6px;">
+          • <strong>Your Timed Trade (pre-tax):</strong> $${Math.round(tradeEnd).toLocaleString()} (${tradePct >= 0 ? "+" : ""}${tradePct.toFixed(2)}%)<br/>
+          ${taxLine}
+          • <strong>Buy &amp; Hold:</strong> $${Math.round(bhEnd).toLocaleString()} (${bhPct >= 0 ? "+" : ""}${bhPct.toFixed(2)}%) — ${vsBh >= 0 ? "outperformed" : "trailed"} by <strong>${Math.abs(vsBh).toFixed(2)} pp</strong><br/>
+          • <strong>Weekly DCA:</strong> $${Math.round(dcaEnd).toLocaleString()} (${dcaPct >= 0 ? "+" : ""}${dcaPct.toFixed(2)}%) · <strong>Missed Best 3 Days:</strong> $${Math.round(missedVal).toLocaleString()} (${missedPct >= 0 ? "+" : ""}${missedPct.toFixed(2)}%)
+        </div>
+        <div style="margin-top:6px; font-size:12px; color:var(--muted);">Educational simulation only (not a trading signal). Excludes bid-ask spreads and brokerage slippage; actual tax rates depend on income bracket and holding period.</div>
+      `;
+    }
+
+    async function loadCandles(symbol) {
+      activeTicker = symbol.toUpperCase();
+      tradeBuyIdx = null; tradeSellIdx = null;
+      document.querySelectorAll("#tickerChips .chip").forEach(c => c.classList.toggle("active", c.dataset.sym === activeTicker));
+      const days = document.getElementById("candleDays").value;
+      const benchSym = document.getElementById("candleBenchmark").value;
+      const badge = document.getElementById("candleModeBadge");
+      badge.textContent = "loading...";
+      try {
+        const reqs = [fetch(`/api/candles?symbol=${encodeURIComponent(activeTicker)}&days=${days}`).then(r => r.json())];
+        if (benchSym && benchSym !== activeTicker) reqs.push(fetch(`/api/candles?symbol=${encodeURIComponent(benchSym)}&days=${days}`).then(r => r.json()));
+        const [payload, benchPayload] = await Promise.all(reqs);
+        if (!payload.ok) { candleData = []; benchCandleData = []; drawCandles(null); return; }
+        candleData = payload.data.candles || [];
+        benchCandleData = (benchPayload && benchPayload.ok) ? (benchPayload.data.candles || []) : [];
+        const last = candleData[candleData.length - 1];
+        const stats = computeCandleStats(candleData);
+        document.getElementById("candleTitle").textContent = `${payload.data.symbol} — $${last.close.toFixed(2)}`;
+        document.getElementById("candleSubtitle").textContent = payload.data.name || "";
+        const prov = payload.provenance || {};
+        badge.textContent = prov.data_mode || "unknown";
+        badge.className = `badge ${prov.data_mode || ""}`;
+        document.getElementById("candleProvenance").textContent = `Source: ${prov.source_name} · as_of: ${prov.as_of_utc} · ${prov.freshness_note || ""}`;
+        if (stats) {
+          let benchKpi = `<div class="kpi"><div class="label">Benchmark Overlay</div><div class="value">Off</div><div class="sub">Pick SPY / BND / SGOV</div></div>`;
+          if (benchCandleData.length > 1) {
+            const bRet = ((benchCandleData[benchCandleData.length - 1].close / benchCandleData[0].open) - 1) * 100;
+            benchKpi = `<div class="kpi"><div class="label">vs. ${escapeHtml(benchSym)}</div><div class="value">${bRet >= 0 ? "+" : ""}${bRet.toFixed(1)}%</div><div class="sub">Spread: ${(stats.periodRet - bRet) >= 0 ? "+" : ""}${(stats.periodRet - bRet).toFixed(1)} pp</div></div>`;
+          }
+          document.getElementById("candleKpis").innerHTML = `
+            <div class="kpi"><div class="label">${candleData.length}-Day Return</div><div class="value">${stats.periodRet >= 0 ? "+" : ""}${stats.periodRet.toFixed(1)}%</div><div class="sub">Start open to last close</div></div>
+            <div class="kpi"><div class="label">Max Drawdown</div><div class="value" style="color:var(--red);">${stats.maxDD.toFixed(1)}%</div><div class="sub">Worst peak-to-trough drop</div></div>
+            <div class="kpi"><div class="label">Worst Single Day</div><div class="value" style="color:var(--red);">${stats.worstDay.toFixed(1)}%</div><div class="sub">Largest 1-day close drop</div></div>
+            <div class="kpi"><div class="label">Annualized Volatility</div><div class="value">${stats.annVol.toFixed(1)}%</div><div class="sub">Realized over window</div></div>
+            ${benchKpi}
+          `;
+          // Neutral descriptive technical context (educational, not prescriptive)
+          const techNote = document.getElementById("techContextNote");
+          if (candleData.length >= 20) {
+            const sma20 = candleData.slice(-20).reduce((s, c) => s + c.close, 0) / 20;
+            const distSma = ((last.close / sma20) - 1) * 100;
+            let volRatioStr = "";
+            if (benchCandleData.length > 5) {
+              const bStats = computeCandleStats(benchCandleData);
+              if (bStats && bStats.annVol > 0) {
+                volRatioStr = ` Realized volatility (${stats.annVol.toFixed(1)}%) is <strong>${(stats.annVol / bStats.annVol).toFixed(1)}×</strong> that of ${escapeHtml(benchSym)}.`;
+              }
+            }
+            techNote.style.display = "block";
+            techNote.innerHTML =
+              `<strong>Educational Technical Context:</strong> ${escapeHtml(payload.data.symbol)} is trading <strong>${Math.abs(distSma).toFixed(1)}% ${distSma >= 0 ? "above" : "below"}</strong> its 20-day simple moving average ($${sma20.toFixed(2)}).${volRatioStr} ` +
+              `<span style="color:#475569;">(Moving averages and volatility describe recent price behavior—they do not predict future returns or serve as buy/sell signals.)</span>`;
+          } else {
+            techNote.style.display = "none";
+          }
+        }
+        renderPaperTradeBox();
+        drawCandles(null);
+      } catch (err) {
+        document.getElementById("candleSubtitle").textContent = `Error: ${err.message}`;
+      }
+    }
+
+    function drawCandles(hoverIdx) {
+      const canvas = document.getElementById("candleCanvas");
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+      if (!candleData.length) return;
+      const pad = { l: 58, r: 18, t: 18, b: 30 }, plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
+
+      let scaledBench = [];
+      if (benchCandleData.length === candleData.length && benchCandleData[0].close > 0) {
+        const scale = candleData[0].close / benchCandleData[0].close;
+        scaledBench = benchCandleData.map(b => b.close * scale);
+      }
+      let minP = Infinity, maxP = -Infinity;
+      for (const c of candleData) { minP = Math.min(minP, c.low); maxP = Math.max(maxP, c.high); }
+      for (const bp of scaledBench) { minP = Math.min(minP, bp); maxP = Math.max(maxP, bp); }
+      const margin = (maxP - minP) * 0.08 || 1;
+      minP -= margin; maxP += margin;
+      const yOf = p => pad.t + ((maxP - p) / (maxP - minP)) * plotH;
+      const step = plotW / candleData.length, bodyW = Math.max(3, Math.min(14, step * 0.65));
+
+      ctx.strokeStyle = "#e2e8f0"; ctx.fillStyle = "#64748b"; ctx.font = "11px monospace"; ctx.textAlign = "right";
+      for (let i = 0; i <= 5; i++) {
+        const p = minP + (maxP - minP) * (i / 5), y = yOf(p);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.fillText("$" + p.toFixed(2), pad.l - 6, y + 4);
+      }
+      ctx.textAlign = "center";
+      const labelStep = Math.max(1, Math.floor(candleData.length / 6));
+      for (let i = 0; i < candleData.length; i += labelStep) ctx.fillText(candleData[i].date.slice(5), pad.l + (i + 0.5) * step, H - 10);
+
+      if (tradeBuyIdx !== null && tradeSellIdx !== null) {
+        const x1 = pad.l + (tradeBuyIdx + 0.5) * step, x2 = pad.l + (tradeSellIdx + 0.5) * step;
+        ctx.fillStyle = candleData[tradeSellIdx].close >= candleData[tradeBuyIdx].close ? "rgba(22, 163, 74, 0.10)" : "rgba(220, 38, 38, 0.10)";
+        ctx.fillRect(x1, pad.t, x2 - x1, plotH);
+      }
+
+      candleData.forEach((c, i) => {
+        const cx = pad.l + (i + 0.5) * step, color = c.close >= c.open ? "#16a34a" : "#dc2626";
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(cx, yOf(c.high)); ctx.lineTo(cx, yOf(c.low)); ctx.stroke();
+        const top = yOf(Math.max(c.open, c.close)), bot = yOf(Math.min(c.open, c.close));
+        ctx.fillRect(cx - bodyW / 2, top, bodyW, Math.max(1.5, bot - top));
+      });
+
+      ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 1.8; ctx.beginPath();
+      let started = false;
+      for (let i = 19; i < candleData.length; i++) {
+        let sum = 0; for (let j = i - 19; j <= i; j++) sum += candleData[j].close;
+        const x = pad.l + (i + 0.5) * step, y = yOf(sum / 20);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      if (scaledBench.length) {
+        ctx.strokeStyle = "#7c3aed"; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]); ctx.beginPath();
+        scaledBench.forEach((p, i) => { const x = pad.l + (i + 0.5) * step; if (i === 0) ctx.moveTo(x, yOf(p)); else ctx.lineTo(x, yOf(p)); });
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (tradeBuyIdx !== null && candleData[tradeBuyIdx]) {
+        const x = pad.l + (tradeBuyIdx + 0.5) * step;
+        ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, H - pad.b); ctx.stroke();
+        ctx.fillStyle = "#16a34a"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "left"; ctx.fillText("BUY", x + 4, pad.t + 14);
+      }
+      if (tradeSellIdx !== null && candleData[tradeSellIdx]) {
+        const x = pad.l + (tradeSellIdx + 0.5) * step;
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, H - pad.b); ctx.stroke();
+        ctx.fillStyle = "#dc2626"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "left"; ctx.fillText("SELL", x + 4, pad.t + 28);
+      }
+      if (hoverIdx !== null && candleData[hoverIdx]) {
+        const c = candleData[hoverIdx], cx = pad.l + (hoverIdx + 0.5) * step;
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.35)"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, H - pad.b); ctx.stroke(); ctx.setLineDash([]);
+        const dayPct = (((c.close - c.open) / c.open) * 100).toFixed(2);
+        document.getElementById("candleHud").textContent = `${c.date} | O: $${c.open.toFixed(2)} H: $${c.high.toFixed(2)} L: $${c.low.toFixed(2)} C: $${c.close.toFixed(2)} (${dayPct >= 0 ? "+" : ""}${dayPct}%) | Click to set Buy/Sell`;
+      }
+    }
+
+    document.getElementById("candleCanvas").addEventListener("mousemove", (e) => {
+      if (!candleData.length) return;
+      const rect = e.target.getBoundingClientRect();
+      const idx = Math.floor(((e.clientX - rect.left - 58) / (rect.width - 76)) * candleData.length);
+      if (idx >= 0 && idx < candleData.length) drawCandles(idx);
+    });
+    document.getElementById("candleCanvas").addEventListener("click", (e) => {
+      if (!candleData.length) return;
+      const rect = e.target.getBoundingClientRect();
+      const idx = Math.floor(((e.clientX - rect.left - 58) / (rect.width - 76)) * candleData.length);
+      if (idx < 0 || idx >= candleData.length) return;
+      if (tradeBuyIdx === null || tradeSellIdx !== null) { tradeBuyIdx = idx; tradeSellIdx = null; }
+      else if (idx > tradeBuyIdx) { tradeSellIdx = idx; }
+      else { tradeBuyIdx = idx; tradeSellIdx = null; }
+      renderPaperTradeBox(); drawCandles(idx);
+    });
+
+    /* ================= PORTFOLIO SIMULATOR (PERSONAL PAGE) ================= */
+    function updateSimLabels() {
+      const initV = Number(document.getElementById("simInitial").value);
+      const moV = Number(document.getElementById("simMonthly").value);
+      const yrV = Number(document.getElementById("simYears").value);
+      const eqV = Number(document.getElementById("simEquity").value);
+      const feeV = Number(document.getElementById("simFee").value);
+      const wV = Number(document.getElementById("simWithdraw").value);
+      const eqRet = Number(document.getElementById("simEqRet").value);
+      const eqVol = Number(document.getElementById("simEqVol").value);
+      const bdRet = Number(document.getElementById("simBdRet").value);
+      const bdVol = Number(document.getElementById("simBdVol").value);
+      const corr = Number(document.getElementById("simCorr").value);
+      document.getElementById("lblInitial").textContent = "$" + initV.toLocaleString();
+      document.getElementById("lblMonthly").textContent = "$" + moV.toLocaleString();
+      document.getElementById("lblYears").textContent = yrV + " yrs";
+      document.getElementById("lblEquity").textContent = `${eqV}% / ${100 - eqV}%`;
+      document.getElementById("lblFee").textContent = feeV.toFixed(2) + "%";
+      document.getElementById("lblWithdraw").textContent = "$" + wV.toLocaleString() + "/yr";
+      document.getElementById("lblEqRet").textContent = eqRet.toFixed(1) + "%";
+      document.getElementById("lblEqVol").textContent = eqVol.toFixed(1) + "%";
+      document.getElementById("lblBdRet").textContent = bdRet.toFixed(2) + "%";
+      document.getElementById("lblBdVol").textContent = bdVol.toFixed(1) + "%";
+      document.getElementById("lblCorr").textContent = (corr >= 0 ? "+" : "") + corr.toFixed(2);
+      return { initial_amount_usd: initV, monthly_contribution_usd: moV, years: yrV, equity_pct: eqV, expense_ratio_pct: feeV, annual_withdrawal_usd: wV, equity_return_pct: eqRet, equity_vol_pct: eqVol, bond_return_pct: bdRet, bond_vol_pct: bdVol, correlation: corr };
+    }
+
+    function renderSimFollowups(params) {
+      const wrap = document.getElementById("simFollowups");
+      const questions = [];
+      if (chatSimContext && chatSimContext.quotedSingleStock) {
+        const s = chatSimContext.quotedSingleStock;
+        questions.push(`Compare this index fund to 100% ${s.symbol} single stock at ${Number(s.vol).toFixed(1)}% volatility`);
+      }
+      if (params.annual_withdrawal_usd > 0) questions.push("What if I lower my withdrawal by $4,000/yr to improve survival rate?");
+      else questions.push("What if I increase my monthly contribution by $200/mo?");
+      if (params.equity_pct >= 65) { const lo = Math.max(20, params.equity_pct - 20); questions.push(`How much downside risk (P10) do I reduce by shifting to ${lo}/${100 - lo}?`); }
+      else { const hi = Math.min(90, params.equity_pct + 20); questions.push(`What happens to median growth vs. risk if I raise equities to ${hi}/${100 - hi}?`); }
+      if (params.expense_ratio_pct >= 0.20) questions.push(`How much more would I keep with a 0.05% index ETF instead of ${params.expense_ratio_pct.toFixed(2)}%?`);
+      else questions.push(`How much would a 1.00% active fund fee cost me over ${params.years} years?`);
+      if (params.years <= 35) questions.push("What difference does extending my horizon by 5 years make?");
+      wrap.innerHTML = "";
+      for (const q of questions) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "prompt-btn"; b.style.flex = "1 1 240px"; b.textContent = q;
+        b.addEventListener("click", () => askSimQuestion(q));
+        wrap.appendChild(b);
+      }
+    }
+
+    async function askSimQuestion(question) {
+      const trimmed = question.trim();
+      if (!trimmed) return;
+      const out = document.getElementById("simQaOutput");
+      out.style.display = "block"; out.innerHTML = "Running comparative Monte Carlo simulation...";
+      try {
+        const res = await fetch("/api/simulate_qa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: trimmed, baseline: updateSimLabels() }) });
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) { out.innerHTML = `Error: ${escapeHtml(payload.error || "Failed")}`; return; }
+        whatIfData = payload.data;
+        drawSimChart(null);
+        out.innerHTML = `<div class="msg-content">${renderMarkdownLite(whatIfData.answer)}</div>`;
+        const btnRow = document.createElement("div"); btnRow.className = "action-row";
+        const applyBtn = document.createElement("button"); applyBtn.type = "button"; applyBtn.className = "jump-btn"; applyBtn.textContent = "Apply This What-If to Sliders";
+        applyBtn.addEventListener("click", () => {
+          const w = whatIfData.what_if_inputs;
+          document.getElementById("simInitial").value = Math.min(1000000, w.initial_amount_usd);
+          document.getElementById("simMonthly").value = Math.min(5000, w.monthly_contribution_usd);
+          document.getElementById("simYears").value = Math.max(2, Math.min(45, w.years));
+          document.getElementById("simEquity").value = w.equity_pct;
+          document.getElementById("simFee").value = w.expense_ratio_pct;
+          document.getElementById("simWithdraw").value = Math.min(80000, w.annual_withdrawal_usd);
+          document.getElementById("simEqVol").value = Math.min(35, w.equity_vol_pct);
+          whatIfData = null; out.style.display = "none"; runSimulation();
+        });
+        const clearBtn = document.createElement("button"); clearBtn.type = "button"; clearBtn.className = "chip"; clearBtn.textContent = "Clear Overlay";
+        clearBtn.addEventListener("click", () => { whatIfData = null; out.style.display = "none"; drawSimChart(null); });
+        btnRow.appendChild(applyBtn); btnRow.appendChild(clearBtn); out.appendChild(btnRow);
+      } catch (err) { out.innerHTML = `Network error: ${escapeHtml(err.message)}`; }
+    }
+
+    let simTimer = null;
+    async function runSimulation() {
+      const params = updateSimLabels();
+      whatIfData = null;
+      document.getElementById("simQaOutput").style.display = "none";
+      try {
+        const res = await fetch("/api/simulate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params) });
+        const payload = await res.json();
+        if (!payload.ok) return;
+        simData = payload.data;
+        const s = simData.summary;
+        document.getElementById("simKpis").innerHTML = `
+          <div class="kpi"><div class="label">Median Ending (P50)</div><div class="value">${fmtMoney(s.median_ending_usd)}</div><div class="sub">Real (2.5% infl): ${fmtMoney(s.real_median_ending_usd)}</div></div>
+          <div class="kpi"><div class="label">Downside (P10)</div><div class="value">${fmtMoney(s.p10_ending_usd)}</div><div class="sub">10th percentile path</div></div>
+          <div class="kpi"><div class="label">Upside (P90)</div><div class="value">${fmtMoney(s.p90_ending_usd)}</div><div class="sub">90th percentile path</div></div>
+          <div class="kpi"><div class="label">Fee Drag vs. 1.00%</div><div class="value">${fmtMoney(s.fee_drag_vs_1pct_usd)}</div><div class="sub">Saved vs. 1% active fund</div></div>
+          <div class="kpi"><div class="label">Return / Volatility</div><div class="value">${s.net_return_pct}% / ${s.portfolio_volatility_pct}%</div><div class="sub">Survival rate: ${s.survival_rate_pct}%</div></div>
+        `;
+        document.getElementById("simNote").textContent = payload.provenance.freshness_note;
+        renderSimFollowups(params);
+        drawSimChart(null);
+      } catch (err) { document.getElementById("simNote").textContent = "Simulation error: " + err.message; }
+    }
+
+    function drawSimChart(hoverIdx) {
+      const canvas = document.getElementById("simCanvas");
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+      if (!simData || !simData.series.length) return;
+      const series = simData.series, wfSeries = whatIfData && whatIfData.what_if_series ? whatIfData.what_if_series : null;
+      const pad = { l: 68, r: 20, t: 18, b: 30 }, plotW = W - pad.l - pad.r, plotH = H - pad.t - pad.b;
+
+      let maxV = 1000;
+      for (const pt of series) maxV = Math.max(maxV, pt.p90, pt.deterministic_low_fee, pt.net_contributed);
+      if (wfSeries) for (const pt of wfSeries) maxV = Math.max(maxV, pt.p50);
+      maxV *= 1.08;
+      const maxYr = Math.max(series.length - 1, wfSeries ? wfSeries.length - 1 : 0);
+      const xOf = yr => pad.l + (yr / Math.max(1, maxYr)) * plotW;
+      const yOf = v => pad.t + ((maxV - v) / maxV) * plotH;
+
+      ctx.strokeStyle = "#e2e8f0"; ctx.fillStyle = "#64748b"; ctx.font = "11px monospace"; ctx.textAlign = "right";
+      for (let i = 0; i <= 5; i++) { const v = maxV * (i / 5), y = yOf(v); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke(); ctx.fillText(fmtMoney(v), pad.l - 6, y + 4); }
+      ctx.textAlign = "center";
+      const yrStep = Math.max(1, Math.floor(series.length / 6));
+      for (let i = 0; i < series.length; i += yrStep) ctx.fillText("Yr " + series[i].year, xOf(i), H - 10);
+
+      ctx.fillStyle = "rgba(37, 99, 235, 0.14)"; ctx.beginPath();
+      series.forEach((pt, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(pt.p90)) : ctx.lineTo(xOf(i), yOf(pt.p90)));
+      for (let i = series.length - 1; i >= 0; i--) ctx.lineTo(xOf(i), yOf(series[i].p10));
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = "rgba(37, 99, 235, 0.18)"; ctx.beginPath();
+      series.forEach((pt, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(pt.p75)) : ctx.lineTo(xOf(i), yOf(pt.p75)));
+      for (let i = series.length - 1; i >= 0; i--) ctx.lineTo(xOf(i), yOf(series[i].p25));
+      ctx.closePath(); ctx.fill();
+
+      const drawLine = (key, color, width, dash = []) => {
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath();
+        series.forEach((pt, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(pt[key])) : ctx.lineTo(xOf(i), yOf(pt[key])));
+        ctx.stroke(); ctx.setLineDash([]);
+      };
+      drawLine("net_contributed", "#64748b", 1.5, [4, 4]);
+      drawLine("deterministic_1pct_fee", "#d97706", 1.8, [6, 3]);
+      drawLine("p50", "#1d4ed8", 2.5);
+
+      if (wfSeries && wfSeries.length) {
+        ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2.5; ctx.setLineDash([7, 4]); ctx.beginPath();
+        wfSeries.forEach((pt, i) => i === 0 ? ctx.moveTo(xOf(pt.year), yOf(pt.p50)) : ctx.lineTo(xOf(pt.year), yOf(pt.p50)));
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (hoverIdx !== null && series[hoverIdx]) {
+        const pt = series[hoverIdx], x = xOf(hoverIdx);
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.35)"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, H - pad.b); ctx.stroke(); ctx.setLineDash([]);
+        const wfPt = wfSeries && wfSeries[hoverIdx] ? ` | What-If P50: ${fmtMoney(wfSeries[hoverIdx].p50)}` : "";
+        document.getElementById("simHud").textContent = `Year ${pt.year} | P10: ${fmtMoney(pt.p10)} Median: ${fmtMoney(pt.p50)} P90: ${fmtMoney(pt.p90)}${wfPt} | 1% Fee: ${fmtMoney(pt.deterministic_1pct_fee)}`;
+      }
+    }
+
+    document.getElementById("simCanvas").addEventListener("mousemove", (e) => {
+      if (!simData || !simData.series.length) return;
+      const rect = e.target.getBoundingClientRect();
+      const idx = Math.round(((e.clientX - rect.left - 68) / (rect.width - 88)) * (simData.series.length - 1));
+      if (idx >= 0 && idx < simData.series.length) drawSimChart(idx);
+    });
+
+    ["simInitial", "simMonthly", "simYears", "simEquity", "simFee", "simWithdraw", "simEqRet", "simEqVol", "simBdRet", "simBdVol", "simCorr"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => { updateSimLabels(); clearTimeout(simTimer); simTimer = setTimeout(runSimulation, 80); });
+    });
+
+    document.getElementById("syncProfileSimBtn").addEventListener("click", () => {
+      syncSimulatorToProfile(activeProfileId ? profilesMap[activeProfileId] : null);
+      runSimulation();
+    });
+
+    document.querySelectorAll(".alloc-preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("simEquity").value = Number(btn.dataset.eq);
+        runSimulation();
+      });
+    });
+
+    document.querySelectorAll(".regime-preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const r = REGIME_PRESETS[btn.dataset.regime];
+        document.getElementById("simEqRet").value = r.eqRet;
+        document.getElementById("simEqVol").value = r.eqVol;
+        document.getElementById("simBdRet").value = r.bdRet;
+        document.getElementById("simBdVol").value = r.bdVol;
+        document.getElementById("simCorr").value = r.corr;
+        runSimulation();
+      });
+    });
+
+    async function init() {
+      const chipWrap = document.getElementById("tickerChips");
+      for (const item of QUICK_TICKERS) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "chip" + (item.sym === activeTicker ? " active" : ""); b.dataset.sym = item.sym; b.textContent = item.label;
+        b.addEventListener("click", () => { loadCandles(item.sym); loadNews(item.newsQuery); });
+        chipWrap.appendChild(b);
+      }
+      document.getElementById("loadCustomTicker").addEventListener("click", () => {
+        const v = document.getElementById("customTicker").value.trim().toUpperCase();
+        if (v) { loadCandles(v); loadNews(v); }
+      });
+      document.getElementById("candleDays").addEventListener("change", () => loadCandles(activeTicker));
+      document.getElementById("candleBenchmark").addEventListener("change", () => loadCandles(activeTicker));
+      document.getElementById("resetTradeBtn").addEventListener("click", () => { tradeBuyIdx = null; tradeSellIdx = null; renderPaperTradeBox(); drawCandles(null); });
+      document.getElementById("backToChatBtn").addEventListener("click", () => switchPersonalSub("chat"));
+      document.getElementById("openGlossaryFromSim").addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        activeGlossaryCat = "Risk & Simulation";
+        document.querySelectorAll("#glossaryCats .chip").forEach(c => c.classList.toggle("active", c.dataset.cat === activeGlossaryCat));
+        switchPage("glossary");
+      });
+      document.querySelectorAll("#glossaryCats .chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeGlossaryCat = btn.dataset.cat;
+          document.querySelectorAll("#glossaryCats .chip").forEach(c => c.classList.toggle("active", c.dataset.cat === activeGlossaryCat));
+          renderGlossary();
+        });
+      });
+      document.getElementById("glossarySearch").addEventListener("input", () => renderGlossary());
+      document.querySelectorAll("#newsChips .chip").forEach(btn => btn.addEventListener("click", () => loadNews(btn.dataset.q)));
+      document.getElementById("newsSearchForm").addEventListener("submit", (e) => { e.preventDefault(); const q = document.getElementById("newsSearchInput").value.trim(); if (q) loadNews(q); });
+
+      const gList = document.getElementById("generalPromptList");
+      for (const q of GENERAL_PROMPTS) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "prompt-btn"; b.textContent = q;
+        b.addEventListener("click", () => sendMessage(q));
+        gList.appendChild(b);
+      }
+
+      try {
+        const [healthRes, profRes] = await Promise.all([fetch("/health"), fetch("/profiles")]);
+        const health = await healthRes.json();
+        const profData = await profRes.json();
+        backendStatus.textContent = `backend: ${health.backend}`;
+        profilesMap = profData.profiles || {};
+      } catch (err) {
+        backendStatus.textContent = "API offline";
+      }
+
+      renderProfileMenu();
+      syncSimulatorToProfile(activeProfileId ? profilesMap[activeProfileId] : null);
+      resetConversation("Welcome! You're viewing Maya's personal workspace. Switch profiles anytime via the emoji avatar in the top-right corner, or explore General Markets above.");
+
+      document.getElementById("resetBtn").addEventListener("click", () => resetConversation("Started a fresh conversation."));
+      document.getElementById("chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendMessage(messageInput.value); });
+      messageInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(messageInput.value); } });
+      document.getElementById("simQaForm").addEventListener("submit", (e) => { e.preventDefault(); const inp = document.getElementById("simQaInput"); askSimQuestion(inp.value); inp.value = ""; });
+      window.addEventListener("resize", () => {
+        if (document.getElementById("page-general").classList.contains("active")) drawCandles(null);
+        if (document.getElementById("sub-simulator").classList.contains("active")) drawSimChart(null);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

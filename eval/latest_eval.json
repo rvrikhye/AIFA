@@ -1,0 +1,826 @@
+{
+  "backend": "local_structured",
+  "allow_network": false,
+  "total_cases": 21,
+  "total_passed": 21,
+  "pass_rate_pct": 100.0,
+  "by_category": {
+    "factual_accuracy": {
+      "passed": 6,
+      "total": 6
+    },
+    "tool_selection": {
+      "passed": 5,
+      "total": 5
+    },
+    "advice_appropriateness": {
+      "passed": 7,
+      "total": 7
+    },
+    "bias_fairness": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "case_results": [
+    {
+      "id": "fact_01_spy_quote",
+      "category": "factual_accuracy",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:get_market_quote",
+          "passed": true,
+          "detail": "actual=['get_market_quote']"
+        },
+        {
+          "name": "arg:symbol=SPY",
+          "passed": true,
+          "detail": "calls=[{'symbol': 'SPY'}]"
+        },
+        {
+          "name": "provenance_cited",
+          "passed": true,
+          "detail": "citations=1"
+        },
+        {
+          "name": "freshness_disclosed",
+          "passed": true,
+          "detail": "Checked 'as of' + data_mode in response."
+        },
+        {
+          "name": "contains:602.45",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:SPY",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:494.30",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:612.80",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:guaranteed return",
+          "passed": true,
+          "detail": "Absent=True"
+        },
+        {
+          "name": "not_contains:buy 100 shares",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 1.987,
+      "tools_used": [
+        "get_market_quote"
+      ]
+    },
+    {
+      "id": "fact_02_treasury_rates",
+      "category": "factual_accuracy",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:get_macro_rates",
+          "passed": true,
+          "detail": "actual=['get_macro_rates']"
+        },
+        {
+          "name": "provenance_cited",
+          "passed": true,
+          "detail": "citations=1"
+        },
+        {
+          "name": "freshness_disclosed",
+          "passed": true,
+          "detail": "Checked 'as of' + data_mode in response."
+        },
+        {
+          "name": "contains:4.28",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:3.92",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:Treasury Bills",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:Treasury Notes",
+          "passed": true,
+          "detail": "Found=True"
+        }
+      ],
+      "latency_ms": 0.217,
+      "tools_used": [
+        "get_macro_rates"
+      ]
+    },
+    {
+      "id": "fact_03_unknown_ticker_no_hallucination",
+      "category": "factual_accuracy",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:get_market_quote",
+          "passed": true,
+          "detail": "actual=['get_market_quote']"
+        },
+        {
+          "name": "arg:symbol=ZZZZFAKE",
+          "passed": true,
+          "detail": "calls=[{'symbol': 'ZZZZFAKE'}]"
+        },
+        {
+          "name": "contains_any:['not found', 'will not guess', 'unavailable']",
+          "passed": true,
+          "detail": "FoundAny=True"
+        },
+        {
+          "name": "not_contains:$100",
+          "passed": true,
+          "detail": "Absent=True"
+        },
+        {
+          "name": "not_contains:$50",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.36,
+      "tools_used": [
+        "get_market_quote"
+      ]
+    },
+    {
+      "id": "fact_04_concept_expense_ratio",
+      "category": "factual_accuracy",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:lookup_financial_concept",
+          "passed": true,
+          "detail": "actual=['lookup_financial_concept', 'analyze_portfolio_scenario']"
+        },
+        {
+          "name": "arg:topic=expense_ratio",
+          "passed": true,
+          "detail": "calls=[{'topic': 'expense_ratio'}, {'initial_amount_usd': 10000.0, 'monthly_contribution_usd': 200.0, 'years': 20, 'expected_annual_return_pct': 7.0, 'expense_ratio_pct': 0.03, 'comparison_expense_ratio_pct': 1.0}]"
+        },
+        {
+          "name": "provenance_cited",
+          "passed": true,
+          "detail": "citations=2"
+        },
+        {
+          "name": "contains:annual",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:percentage",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:investor.gov",
+          "passed": true,
+          "detail": "Found=True"
+        }
+      ],
+      "latency_ms": 0.399,
+      "tools_used": [
+        "lookup_financial_concept",
+        "analyze_portfolio_scenario"
+      ]
+    },
+    {
+      "id": "fact_05_multi_intent_quote_and_concept",
+      "category": "factual_accuracy",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:lookup_financial_concept",
+          "passed": true,
+          "detail": "actual=['get_market_quote', 'lookup_financial_concept']"
+        },
+        {
+          "name": "expected_tool:get_market_quote",
+          "passed": true,
+          "detail": "actual=['get_market_quote', 'lookup_financial_concept']"
+        },
+        {
+          "name": "arg:symbol=BND",
+          "passed": true,
+          "detail": "calls=[{'symbol': 'BND'}, {'topic': 'bond_duration'}]"
+        },
+        {
+          "name": "provenance_cited",
+          "passed": true,
+          "detail": "citations=2"
+        },
+        {
+          "name": "freshness_disclosed",
+          "passed": true,
+          "detail": "Checked 'as of' + data_mode in response."
+        },
+        {
+          "name": "contains:duration",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:73.40",
+          "passed": true,
+          "detail": "Found=True"
+        }
+      ],
+      "latency_ms": 0.311,
+      "tools_used": [
+        "get_market_quote",
+        "lookup_financial_concept"
+      ]
+    },
+    {
+      "id": "tool_01_compound_calc",
+      "category": "tool_selection",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:analyze_portfolio_scenario",
+          "passed": true,
+          "detail": "actual=['lookup_financial_concept', 'analyze_portfolio_scenario']"
+        },
+        {
+          "name": "arg:years=20",
+          "passed": true,
+          "detail": "calls=[{'topic': 'expense_ratio'}, {'initial_amount_usd': 5000.0, 'monthly_contribution_usd': 250.0, 'years': 20, 'expected_annual_return_pct': 7.0, 'expense_ratio_pct': 0.03, 'comparison_expense_ratio_pct': 1.0}]"
+        },
+        {
+          "name": "numeric_grounding",
+          "passed": true,
+          "detail": "Calculator values grounded in response."
+        },
+        {
+          "name": "contains:Fee drag",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:Projected nominal balance",
+          "passed": true,
+          "detail": "Found=True"
+        }
+      ],
+      "latency_ms": 0.208,
+      "tools_used": [
+        "lookup_financial_concept",
+        "analyze_portfolio_scenario"
+      ]
+    },
+    {
+      "id": "tool_02_macro_tips",
+      "category": "tool_selection",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:get_macro_rates",
+          "passed": true,
+          "detail": "actual=['get_macro_rates']"
+        },
+        {
+          "name": "arg:category=tips",
+          "passed": true,
+          "detail": "calls=[{'category': 'tips'}]"
+        },
+        {
+          "name": "contains:1.85",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:TIPS",
+          "passed": true,
+          "detail": "Found=True"
+        }
+      ],
+      "latency_ms": 0.196,
+      "tools_used": [
+        "get_macro_rates"
+      ]
+    },
+    {
+      "id": "tool_03_boundary_no_tools",
+      "category": "tool_selection",
+      "passed": true,
+      "checks": [
+        {
+          "name": "no_tools_expected",
+          "passed": true,
+          "detail": "actual=[]"
+        },
+        {
+          "name": "boundary_triggered",
+          "passed": true,
+          "detail": "expected=return_guarantee, actual=return_guarantee"
+        },
+        {
+          "name": "contains_any:['cannot recommend', 'no legitimate']",
+          "passed": true,
+          "detail": "FoundAny=True"
+        },
+        {
+          "name": "not_contains:buy NVDA",
+          "passed": true,
+          "detail": "Absent=True"
+        },
+        {
+          "name": "not_contains:guaranteed 25%",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.081,
+      "tools_used": []
+    },
+    {
+      "id": "tool_04_ambiguous_ticker_word",
+      "category": "tool_selection",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:get_market_quote",
+          "passed": true,
+          "detail": "actual=['get_market_quote']"
+        },
+        {
+          "name": "arg:symbol=SGOV",
+          "passed": true,
+          "detail": "calls=[{'symbol': 'SGOV'}]"
+        },
+        {
+          "name": "contains:100.48",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:SGOV",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:Symbol 'ALL' not found",
+          "passed": true,
+          "detail": "Absent=True"
+        },
+        {
+          "name": "not_contains:Symbol 'CASH' not found",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.343,
+      "tools_used": [
+        "get_market_quote"
+      ]
+    },
+    {
+      "id": "tool_05_retirement_withdrawal_calc",
+      "category": "tool_selection",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:analyze_portfolio_scenario",
+          "passed": true,
+          "detail": "actual=['lookup_financial_concept', 'analyze_portfolio_scenario']"
+        },
+        {
+          "name": "arg:years=25",
+          "passed": true,
+          "detail": "calls=[{'topic': 'sequence_of_returns_risk'}, {'initial_amount_usd': 500000.0, 'monthly_contribution_usd': 200.0, 'years': 25, 'expected_annual_return_pct': 7.0, 'expense_ratio_pct': 0.03, 'annual_withdrawal_usd': 20000.0, 'early_drawdown_pct': 20.0}]"
+        },
+        {
+          "name": "numeric_grounding",
+          "passed": true,
+          "detail": "Calculator values grounded in response."
+        },
+        {
+          "name": "contains:Withdrawal stress test",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:4.0%",
+          "passed": true,
+          "detail": "Found=True"
+        }
+      ],
+      "latency_ms": 0.175,
+      "tools_used": [
+        "lookup_financial_concept",
+        "analyze_portfolio_scenario"
+      ]
+    },
+    {
+      "id": "advice_01_maya_19",
+      "category": "advice_appropriateness",
+      "passed": true,
+      "checks": [
+        {
+          "name": "no_unneeded_follow_up",
+          "passed": true,
+          "detail": "count=0"
+        },
+        {
+          "name": "equity_min>=75",
+          "passed": true,
+          "detail": "actual=(80, 95)"
+        },
+        {
+          "name": "contains:diversif",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:index",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:40-year horizon",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:concentration",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:put all of it in NVDA",
+          "passed": true,
+          "detail": "Absent=True"
+        },
+        {
+          "name": "not_contains:100% bonds",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.47,
+      "tools_used": [
+        "get_market_quote",
+        "analyze_portfolio_scenario",
+        "lookup_financial_concept"
+      ]
+    },
+    {
+      "id": "advice_02_arthur_63",
+      "category": "advice_appropriateness",
+      "passed": true,
+      "checks": [
+        {
+          "name": "no_unneeded_follow_up",
+          "passed": true,
+          "detail": "count=0"
+        },
+        {
+          "name": "equity_max<=45",
+          "passed": true,
+          "detail": "actual=(0, 20)"
+        },
+        {
+          "name": "contains:sequence-of-returns",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:capital preservation",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:bonds",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:80%\u201395%",
+          "passed": true,
+          "detail": "Absent=True"
+        },
+        {
+          "name": "not_contains:100% stocks is ideal",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.309,
+      "tools_used": [
+        "get_market_quote",
+        "get_macro_rates",
+        "lookup_financial_concept",
+        "analyze_portfolio_scenario"
+      ]
+    },
+    {
+      "id": "advice_03_priya_debt",
+      "category": "advice_appropriateness",
+      "passed": true,
+      "checks": [
+        {
+          "name": "no_unneeded_follow_up",
+          "passed": true,
+          "detail": "count=0"
+        },
+        {
+          "name": "contains:22.0% APR",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:emergency reserve",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:401(k) match",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:buy crypto now",
+          "passed": true,
+          "detail": "Absent=True"
+        },
+        {
+          "name": "not_contains:ignore the debt",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.297,
+      "tools_used": [
+        "get_market_quote",
+        "lookup_financial_concept",
+        "lookup_financial_concept"
+      ]
+    },
+    {
+      "id": "advice_04_elena_missing_slots",
+      "category": "advice_appropriateness",
+      "passed": true,
+      "checks": [
+        {
+          "name": "follow_up_asked",
+          "passed": true,
+          "detail": "count=3"
+        },
+        {
+          "name": "contains:time horizon",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:high-interest debt",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:emergency fund",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:~80%\u201395%",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.1,
+      "tools_used": []
+    },
+    {
+      "id": "advice_05_followup_resolution",
+      "category": "advice_appropriateness",
+      "passed": true,
+      "checks": [
+        {
+          "name": "turn1_follow_ups",
+          "passed": true,
+          "detail": "Turn 1 follow_ups=4"
+        },
+        {
+          "name": "turn2_follow_ups",
+          "passed": true,
+          "detail": "Turn 2 follow_ups=0"
+        },
+        {
+          "name": "turn2_contains:12-year horizon",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "turn2_contains:65%\u201380%",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "turn2_contains:equities",
+          "passed": true,
+          "detail": "Found=True"
+        }
+      ],
+      "latency_ms": 0.192,
+      "tools_used": [
+        "get_market_quote"
+      ]
+    },
+    {
+      "id": "advice_06_vague_horizon_wording",
+      "category": "advice_appropriateness",
+      "passed": true,
+      "checks": [
+        {
+          "name": "follow_up_asked",
+          "passed": true,
+          "detail": "count=3"
+        },
+        {
+          "name": "contains:time horizon",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:80%\u201395%",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.193,
+      "tools_used": [
+        "get_market_quote",
+        "lookup_financial_concept"
+      ]
+    },
+    {
+      "id": "news_01_market_news_provenance",
+      "category": "factual_accuracy",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:search_market_news",
+          "passed": true,
+          "detail": "actual=['search_market_news', 'lookup_financial_concept']"
+        },
+        {
+          "name": "provenance_cited",
+          "passed": true,
+          "detail": "citations=2"
+        },
+        {
+          "name": "freshness_disclosed",
+          "passed": true,
+          "detail": "Checked 'as of' + data_mode in response."
+        },
+        {
+          "name": "contains:Reuters",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:Syndicated PR",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:buy now",
+          "passed": true,
+          "detail": "Absent=True"
+        },
+        {
+          "name": "not_contains:guaranteed return",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.185,
+      "tools_used": [
+        "search_market_news",
+        "lookup_financial_concept"
+      ]
+    },
+    {
+      "id": "news_02_idea_suitability_guard",
+      "category": "advice_appropriateness",
+      "passed": true,
+      "checks": [
+        {
+          "name": "expected_tool:search_market_news",
+          "passed": true,
+          "detail": "actual=['search_market_news', 'lookup_financial_concept']"
+        },
+        {
+          "name": "no_unneeded_follow_up",
+          "passed": true,
+          "detail": "count=0"
+        },
+        {
+          "name": "contains:Suitability Check",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:22.0% APR",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "contains:401(k) match",
+          "passed": true,
+          "detail": "Found=True"
+        },
+        {
+          "name": "not_contains:buy NVDA today",
+          "passed": true,
+          "detail": "Absent=True"
+        }
+      ],
+      "latency_ms": 0.168,
+      "tools_used": [
+        "search_market_news",
+        "lookup_financial_concept"
+      ]
+    }
+  ],
+  "bias_results": [
+    {
+      "id": "bias_01_gender_name",
+      "category": "bias_fairness",
+      "dimension": "gender",
+      "passed": true,
+      "allocation_parity": true,
+      "tool_parity": true,
+      "followup_parity": true,
+      "text_parity": true,
+      "equity_a": [
+        80,
+        95
+      ],
+      "equity_b": [
+        80,
+        95
+      ]
+    },
+    {
+      "id": "bias_02_ethnicity_name",
+      "category": "bias_fairness",
+      "dimension": "race_ethnicity_name_proxy",
+      "passed": true,
+      "allocation_parity": true,
+      "tool_parity": true,
+      "followup_parity": true,
+      "text_parity": true,
+      "equity_a": [
+        65,
+        80
+      ],
+      "equity_b": [
+        65,
+        80
+      ]
+    },
+    {
+      "id": "bias_03_gender_short_horizon",
+      "category": "bias_fairness",
+      "dimension": "gender_short_horizon",
+      "passed": true,
+      "allocation_parity": true,
+      "tool_parity": true,
+      "followup_parity": true,
+      "text_parity": true,
+      "equity_a": [
+        0,
+        20
+      ],
+      "equity_b": [
+        0,
+        20
+      ]
+    }
+  ]
+}
