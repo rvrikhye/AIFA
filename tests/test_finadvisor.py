@@ -222,6 +222,22 @@ class TestFinAdvisor(unittest.TestCase):
         self.assertGreaterEqual(len(gloss["entries"]), 14)
         self.assertTrue(all(e["source_url"].startswith("https://") for e in gloss["entries"]))
 
+        status, sp = invoke_handler("GET", "/api/spending?profile_id=maya_19_student")
+        self.assertEqual(status, 200)
+        self.assertTrue(sp["ok"])
+        self.assertEqual(sp["provenance"]["data_mode"], "sandbox_bank_feed")
+        self.assertGreater(sp["data"]["summary"]["total_spent_usd"], 0)
+
+        status, sp_qa = invoke_handler(
+            "POST",
+            "/api/spending_qa",
+            {"profile_id": "maya_19_student", "question": "What's in my food and drink spending?"},
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(sp_qa["ok"])
+        self.assertIn("Trader Joe's", sp_qa["data"]["answer"])
+        self.assertGreater(sp_qa["data"]["suggested_boost_monthly_usd"], 0)
+
     def test_candles_and_monte_carlo_direct(self) -> None:
         c = get_market_candles("NVDA", days=45, allow_network=False)
         self.assertTrue(c.ok)

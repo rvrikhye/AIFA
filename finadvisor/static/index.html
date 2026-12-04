@@ -430,6 +430,7 @@
         <div class="subbar">
           <div class="sub-tabs">
             <button class="sub-tab active" data-sub="chat">Advisor Chat</button>
+            <button class="sub-tab" data-sub="spending">Spending &amp; Cash Flow</button>
             <button class="sub-tab" data-sub="simulator">Portfolio Simulator</button>
           </div>
           <div class="disclaimer-inline">Educational decision-exploration only — not a fiduciary RIA, CPA, or attorney.</div>
@@ -442,6 +443,80 @@
             <textarea id="messageInput" rows="1" placeholder="Ask about your portfolio, market quotes, Treasury rates, or financial concepts..."></textarea>
             <button class="send-btn" id="sendBtn" type="submit">Send</button>
           </form>
+        </section>
+
+        <!-- SUBPANEL A2: SPENDING & CASH FLOW -->
+        <section class="subpanel" id="sub-spending">
+          <div class="viz-scroll">
+            <div class="card">
+              <div class="toolbar" style="margin-bottom: 8px;">
+                <div>
+                  <strong style="font-size: 16px;" id="spendingTitle">Spending &amp; Cash Flow</strong>
+                  <span class="badge cache" style="margin-left: 6px;">Read-Only · Sandbox</span>
+                  <div style="font-size: 12px; color: var(--muted); margin-top: 2px;" id="spendingSubtitle">Link a sandbox bank account (Plaid-style read-only) or upload a CSV bank statement to analyze spending and tie savings to investments.</div>
+                </div>
+                <div class="chip-row">
+                  <button class="jump-btn" id="linkBankBtn" type="button">🏦 Link Sandbox Bank</button>
+                  <label class="chip" style="cursor:pointer;">
+                    📄 Upload CSV
+                    <input type="file" id="csvUploadInput" accept=".csv" style="display:none;" />
+                  </label>
+                  <button class="chip" id="disconnectBankBtn" type="button" style="display:none;">Disconnect</button>
+                </div>
+              </div>
+              <div style="font-size: 11px; color: var(--muted); background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;">
+                🔒 <strong>Privacy &amp; Read-Only Boundary:</strong> Modeled after read-only bank aggregation (e.g., Plaid). FinAdvisor never stores bank passwords, cannot transfer or move funds, and runs CSV parsing locally.
+              </div>
+            </div>
+
+            <div id="spendingUnlinked" class="card" style="text-align: center; padding: 32px 20px;">
+              <div style="font-size: 32px; margin-bottom: 8px;">🏦</div>
+              <strong style="font-size: 16px;">No Bank Account Linked Yet</strong>
+              <p style="font-size: 13px; color: var(--muted); max-width: 460px; margin: 8px auto 16px auto;">
+                Connect the active profile's read-only sandbox checking account or upload a local CSV statement (<code>date,merchant,category,amount</code>) to see your spending categories and discover extra cash to invest.
+              </p>
+              <button class="send-btn" id="linkBankHeroBtn" type="button" style="height: 40px; font-size: 13px;">Link Sandbox Bank Account</button>
+            </div>
+
+            <div id="spendingDashboard" style="display: none; flex-direction: column; gap: 16px;">
+              <!-- Ask about your finances (inspired by Personal Finance hub) -->
+              <div class="card">
+                <div class="section-title">Ask FinAdvisor About Your Spending</div>
+                <div class="controls-grid" style="margin-bottom: 12px;">
+                  <button class="prompt-btn spending-q" data-q="What's left after my bills each month?" type="button">📅 <strong>What's left after my bills each month?</strong></button>
+                  <button class="prompt-btn spending-q" data-q="What's in my food and drink spending?" type="button">🍽️ <strong>What's in my food and drink spending?</strong></button>
+                  <button class="prompt-btn spending-q" data-q="What recurring subscriptions am I paying for?" type="button">🔁 <strong>What recurring subscriptions am I paying for?</strong></button>
+                  <button class="prompt-btn spending-q" data-q="If I cut discretionary spending by 25%, how much could it grow invested?" type="button">📈 <strong>Cut discretionary 25% → invest the savings?</strong></button>
+                </div>
+                <form id="spendingQaForm" style="display: flex; gap: 8px;">
+                  <input id="spendingQaInput" type="text" placeholder="Ask about your spending, bills, subscriptions, or how much more you could invest..." style="flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px;" />
+                  <button class="send-btn" type="submit" style="height: 38px; padding: 0 16px; font-size: 13px;">Ask</button>
+                </form>
+                <div id="spendingQaOutput" style="display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 13px; line-height: 1.55;"></div>
+              </div>
+
+              <!-- KPIs + Donut Chart -->
+              <div class="card">
+                <div class="kpi-grid" id="spendingKpis"></div>
+                <div style="display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: center;">
+                  <div id="spendingDonutWrap" style="display:flex; justify-content:center;"></div>
+                  <div>
+                    <div class="section-title">Categories This Month</div>
+                    <div id="spendingCategoryBars" class="bar-chart"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Recent Transactions -->
+              <div class="card">
+                <div class="toolbar" style="margin-bottom: 8px;">
+                  <div class="section-title" style="margin:0;">Recent Transactions</div>
+                  <span class="badge" id="spendingSourceBadge">sandbox_bank_feed</span>
+                </div>
+                <div id="spendingTxnTable" style="display: grid; gap: 6px; font-size: 12px;"></div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- SUBPANEL B: PORTFOLIO SIMULATOR -->
@@ -769,6 +844,9 @@
     let chatSimContext = null;
     let glossaryEntries = [];
     let activeGlossaryCat = "All";
+    let bankLinked = false;
+    let customCsvTransactions = null;
+    let spendingData = null;
 
     const chatLog = document.getElementById("chatLog");
     const messageInput = document.getElementById("messageInput");
@@ -793,6 +871,7 @@
       document.querySelectorAll(".sub-tab").forEach(b => b.classList.toggle("active", b.dataset.sub === subName));
       document.querySelectorAll(".subpanel").forEach(p => p.classList.toggle("active", p.id === "sub-" + subName));
       if (subName === "simulator") runSimulation();
+      if (subName === "spending" && bankLinked) loadSpending();
     }
 
     document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchPage(b.dataset.page)));
@@ -939,6 +1018,8 @@
       document.getElementById("simContextBanner").style.display = "none";
       renderProfileMenu();
       syncSimulatorToProfile(pid ? profilesMap[pid] : null);
+      customCsvTransactions = null;
+      if (bankLinked) loadSpending();
       resetConversation(`Switched to ${pid ? profilesMap[pid].name : "Guest"} profile. Try one of the suggested questions on the left!`);
       if (document.getElementById("sub-simulator").classList.contains("active")) {
         runSimulation();
@@ -1353,6 +1434,126 @@
       } finally {
         sendBtn.disabled = false;
         messageInput.focus();
+      }
+    }
+
+    /* ================= SPENDING & CASH FLOW ================= */
+    const CAT_COLORS = ["#16a34a", "#2563eb", "#f59e0b", "#ec4899", "#8b5cf6", "#14b8a6", "#64748b"];
+
+    function buildDonutSvg(categories, totalSpent) {
+      const size = 210, cx = 105, cy = 105, r = 76, strokeW = 20;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+      const segs = categories.map((c, idx) => {
+        const frac = totalSpent > 0 ? c.amount_usd / totalSpent : 0;
+        const dash = Math.max(0, frac * circ - 4);
+        const seg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${CAT_COLORS[idx % CAT_COLORS.length]}" stroke-width="${strokeW}" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+        offset += frac * circ;
+        return seg;
+      }).join("");
+      return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="${strokeW}"/>
+        ${segs}
+        <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="11" fill="#64748b">Spent</text>
+        <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">$${Math.round(totalSpent).toLocaleString()}</text>
+      </svg>`;
+    }
+
+    async function loadSpending() {
+      bankLinked = true;
+      document.getElementById("spendingUnlinked").style.display = "none";
+      document.getElementById("spendingDashboard").style.display = "flex";
+      document.getElementById("disconnectBankBtn").style.display = "inline-block";
+      document.getElementById("spendingQaOutput").style.display = "none";
+      try {
+        let res;
+        if (customCsvTransactions) {
+          res = await fetch("/api/spending", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ profile_id: activeProfileId || null, transactions: customCsvTransactions })
+          });
+        } else {
+          res = await fetch(`/api/spending?profile_id=${encodeURIComponent(activeProfileId || "incomplete_starter")}`);
+        }
+        const payload = await res.json();
+        if (!payload.ok) return;
+        spendingData = payload.data;
+        const s = spendingData.summary;
+        const tie = spendingData.investment_tie_in;
+        document.getElementById("spendingTitle").textContent = `${spendingData.institution} •••• ${spendingData.account_mask}`;
+        document.getElementById("spendingSubtitle").textContent = `${spendingData.period_label} · ${payload.provenance.freshness_note}`;
+        document.getElementById("spendingSourceBadge").textContent = payload.provenance.data_mode;
+
+        document.getElementById("spendingKpis").innerHTML = `
+          <div class="kpi"><div class="label">Monthly Income</div><div class="value">$${Math.round(s.monthly_income_usd).toLocaleString()}</div><div class="sub">${spendingData.period_label}</div></div>
+          <div class="kpi"><div class="label">Total Spent</div><div class="value">$${Math.round(s.total_spent_usd).toLocaleString()}</div><div class="sub">Fixed $${Math.round(s.fixed_bills_usd).toLocaleString()} · Disc. $${Math.round(s.discretionary_usd).toLocaleString()}</div></div>
+          <div class="kpi"><div class="label">Net Monthly Surplus</div><div class="value" style="color:${s.net_surplus_usd >= 0 ? "var(--green-fg)" : "var(--red-fg)"};">$${Math.round(s.net_surplus_usd).toLocaleString()}</div><div class="sub">${s.savings_rate_pct}% savings rate</div></div>
+          <div class="kpi"><div class="label">20% Trim Invested (${tie.horizon_years}y)</div><div class="value" style="color:var(--accent);">${fmtMoney(tie.projected_nominal_usd)}</div><div class="sub">+$${Math.round(tie.extra_monthly_usd)}/mo @ 7% hyp.</div></div>
+        `;
+
+        document.getElementById("spendingDonutWrap").innerHTML = buildDonutSvg(spendingData.categories, s.total_spent_usd);
+        const maxCat = Math.max(1, ...spendingData.categories.map(c => c.amount_usd));
+        document.getElementById("spendingCategoryBars").innerHTML = spendingData.categories.map((c, idx) => `
+          <div class="bar-row" style="grid-template-columns: 135px 1fr 92px;">
+            <span style="font-weight:600;">${escapeHtml(c.category)}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${(c.amount_usd / maxCat * 100).toFixed(1)}%; background:${CAT_COLORS[idx % CAT_COLORS.length]};"></div></div>
+            <span class="bar-val">$${Math.round(c.amount_usd).toLocaleString()} (${c.pct}%)</span>
+          </div>
+        `).join("");
+
+        document.getElementById("spendingTxnTable").innerHTML = spendingData.transactions.map(t => `
+          <div class="tool-item" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div><strong>${escapeHtml(t.merchant)}</strong> <span class="badge">${escapeHtml(t.category)}</span> <span style="color:var(--muted); margin-left:4px;">${escapeHtml(t.date)}</span></div>
+            <strong style="font-family:var(--mono);">$${Number(t.amount).toFixed(2)}</strong>
+          </div>
+        `).join("");
+      } catch (err) {
+        document.getElementById("spendingSubtitle").textContent = "Error: " + err.message;
+      }
+    }
+
+    async function askSpendingQuestion(q) {
+      const trimmed = q.trim();
+      if (!trimmed) return;
+      const out = document.getElementById("spendingQaOutput");
+      out.style.display = "block";
+      out.innerHTML = "Analyzing your linked transactions...";
+      try {
+        const res = await fetch("/api/spending_qa", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: trimmed,
+            profile_id: activeProfileId || "incomplete_starter",
+            transactions: customCsvTransactions
+          })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) { out.innerHTML = `Error: ${escapeHtml(payload.error || "Failed")}`; return; }
+        const d = payload.data;
+        out.innerHTML = `<div class="msg-content">${renderMarkdownLite(d.answer)}</div>`;
+        if (d.suggested_boost_monthly_usd > 0) {
+          const row = document.createElement("div");
+          row.className = "action-row";
+          const simBtn = document.createElement("button");
+          simBtn.type = "button";
+          simBtn.className = "jump-btn";
+          simBtn.textContent = `Simulate Investing +$${Math.round(d.suggested_boost_monthly_usd).toLocaleString()}/mo in Portfolio Simulator →`;
+          simBtn.addEventListener("click", () => {
+            const curMo = Number(document.getElementById("simMonthly").value || 0);
+            const boosted = Math.min(5000, Math.round((curMo + d.suggested_boost_monthly_usd) / 50) * 50);
+            document.getElementById("simMonthly").value = boosted;
+            document.getElementById("simContextBanner").style.display = "flex";
+            document.getElementById("simContextText").innerHTML =
+              `<strong>Tied from Spending Analysis:</strong> Boosted monthly contribution from $${curMo.toLocaleString()} to <strong>$${boosted.toLocaleString()}/mo</strong> (+$${Math.round(d.suggested_boost_monthly_usd).toLocaleString()}/mo redirected from spending).`;
+            switchPersonalSub("simulator");
+          });
+          row.appendChild(simBtn);
+          out.appendChild(row);
+        }
+      } catch (err) {
+        out.innerHTML = `Network error: ${escapeHtml(err.message)}`;
       }
     }
 
@@ -1943,6 +2144,41 @@
         });
       });
       document.getElementById("glossarySearch").addEventListener("input", () => renderGlossary());
+      document.getElementById("linkBankBtn").addEventListener("click", () => { customCsvTransactions = null; loadSpending(); });
+      document.getElementById("linkBankHeroBtn").addEventListener("click", () => { customCsvTransactions = null; loadSpending(); });
+      document.getElementById("disconnectBankBtn").addEventListener("click", () => {
+        bankLinked = false;
+        customCsvTransactions = null;
+        document.getElementById("spendingUnlinked").style.display = "block";
+        document.getElementById("spendingDashboard").style.display = "none";
+        document.getElementById("disconnectBankBtn").style.display = "none";
+      });
+      document.querySelectorAll(".spending-q").forEach(btn => {
+        btn.addEventListener("click", () => askSpendingQuestion(btn.dataset.q));
+      });
+      document.getElementById("spendingQaForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("spendingQaInput");
+        askSpendingQuestion(inp.value);
+        inp.value = "";
+      });
+      document.getElementById("csvUploadInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const lines = String(reader.result || "").trim().split(/\r?\n/);
+          const parsed = [];
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+            if (cols.length >= 4 && !isNaN(parseFloat(cols[3]))) {
+              parsed.push({ date: cols[0], merchant: cols[1], category: cols[2] || "Other", amount: Math.abs(parseFloat(cols[3])), fixed: false });
+            }
+          }
+          if (parsed.length) { customCsvTransactions = parsed; loadSpending(); }
+        };
+        reader.readAsText(file);
+      });
       document.querySelectorAll("#newsChips .chip").forEach(btn => btn.addEventListener("click", () => loadNews(btn.dataset.q)));
       document.getElementById("newsSearchForm").addEventListener("submit", (e) => { e.preventDefault(); const q = document.getElementById("newsSearchInput").value.trim(); if (q) loadNews(q); });
 

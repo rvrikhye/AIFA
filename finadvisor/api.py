@@ -16,6 +16,7 @@ from finadvisor.tools.calculator import answer_simulation_followup, simulate_por
 from finadvisor.tools.concepts import get_glossary_entries
 from finadvisor.tools.market_data import get_market_candles
 from finadvisor.tools.market_news import search_market_news
+from finadvisor.tools.spending import analyze_spending, answer_spending_followup
 
 
 SESSIONS: Dict[str, ConversationState] = {}
@@ -90,12 +91,18 @@ def make_handler(agent: FinAdvisorAgent):
             if path == "/api/glossary":
                 self._send_json(200, {"entries": get_glossary_entries()})
                 return
+            if path == "/api/spending":
+                qs = parse_qs(parsed.query)
+                profile_id = (qs.get("profile_id") or ["maya_19_student"])[0]
+                res = analyze_spending(profile_id=profile_id)
+                self._send_json(200, res.to_dict())
+                return
             self._send_json(404, {"error": "Not found"})
 
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
             path = parsed.path
-            if path not in ("/chat", "/api/simulate", "/api/simulate_qa"):
+            if path not in ("/chat", "/api/simulate", "/api/simulate_qa", "/api/spending", "/api/spending_qa"):
                 self._send_json(404, {"error": "Not found"})
                 return
             length = int(self.headers.get("Content-Length", "0"))
@@ -104,6 +111,29 @@ def make_handler(agent: FinAdvisorAgent):
                 body = json.loads(raw)
             except ValueError:
                 self._send_json(400, {"error": "Invalid JSON body"})
+                return
+
+            if path == "/api/spending":
+                res = analyze_spending(
+                    profile_id=body.get("profile_id"),
+                    custom_transactions=body.get("transactions"),
+                    custom_income_usd=body.get("monthly_income_usd"),
+                )
+                self._send_json(200, res.to_dict())
+                return
+
+            if path == "/api/spending_qa":
+                question = str(body.get("question", "")).strip()
+                if not question:
+                    self._send_json(400, {"error": "Field 'question' is required"})
+                    return
+                res = answer_spending_followup(
+                    question=question,
+                    profile_id=body.get("profile_id"),
+                    custom_transactions=body.get("transactions"),
+                    custom_income_usd=body.get("monthly_income_usd"),
+                )
+                self._send_json(200, res.to_dict())
                 return
 
             if path == "/api/simulate_qa":
