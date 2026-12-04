@@ -154,7 +154,7 @@
     .personal-layout {
       flex: 1;
       display: grid;
-      grid-template-columns: 310px 1fr;
+      grid-template-columns: 270px 1fr;
       min-height: 0;
       width: 100%;
     }
@@ -360,9 +360,64 @@
     .legend-item { display: flex; align-items: center; gap: 6px; }
     .swatch { width: 12px; height: 4px; border-radius: 2px; display: inline-block; }
 
-    @media (max-width: 860px) {
+    .welcome-hero {
+      max-width: 820px;
+      width: 100%;
+      margin: 8px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .welcome-top {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+    }
+    .welcome-emoji {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: var(--accent-soft); display: grid; place-items: center; font-size: 24px; flex-shrink: 0;
+    }
+    .welcome-top h2 { margin: 0; font-size: 18px; color: var(--text); }
+    .welcome-top p { margin: 3px 0 0 0; font-size: 12px; color: var(--muted); }
+    .seed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .seed-card {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .seed-card:hover {
+      background: var(--accent-soft);
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+    }
+    .seed-card .sc-tag {
+      font-size: 11px; font-weight: 700; color: var(--accent); margin-bottom: 4px; display: block;
+    }
+    .seed-card .sc-q {
+      font-size: 13px; color: var(--text); line-height: 1.4; font-weight: 500;
+    }
+    .followup-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+    }
+    .followup-chip {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      color: var(--text); cursor: pointer;
+    }
+    .followup-chip:hover { background: var(--accent-soft); border-color: #93c5fd; color: var(--accent); }
+
+    @media (max-width: 720px) {
       .personal-layout { grid-template-columns: 1fr; }
-      aside { border-right: none; border-bottom: 1px solid var(--border); max-height: 260px; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); max-height: 220px; }
     }
   </style>
 </head>
@@ -1029,11 +1084,48 @@
     function resetConversation(welcomeNote) {
       sessionId = "ui-" + Math.random().toString(36).slice(2, 10);
       chatLog.innerHTML = "";
-      renderProfileSidebar(activeProfileId ? profilesMap[activeProfileId] : null);
-      const intro = document.createElement("div");
-      intro.className = "msg assistant";
-      intro.innerHTML = `<div class="msg-content"><p>${escapeHtml(welcomeNote || "Welcome to FinAdvisor! Switch profiles anytime via the emoji avatar in the top-right corner.")}</p></div>`;
-      chatLog.appendChild(intro);
+      const prof = activeProfileId ? profilesMap[activeProfileId] : null;
+      renderProfileSidebar(prof);
+
+      const meta = PROFILE_META[activeProfileId] || PROFILE_META[""];
+      const name = prof ? prof.name : "Guest";
+      const readingMode = (prof && prof.experience_level === "beginner") ? "Plain-English Mode" : "Technical Mode";
+
+      const hero = document.createElement("div");
+      hero.className = "welcome-hero";
+      hero.innerHTML = `
+        <div class="welcome-top">
+          <div class="welcome-emoji">${meta.emoji}</div>
+          <div>
+            <h2>Hi ${escapeHtml(name)} — what would you like to explore?</h2>
+            <p>${escapeHtml(meta.shortDesc)} · <span class="badge ${readingMode === "Plain-English Mode" ? "live" : "cache"}">${readingMode}</span></p>
+          </div>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">${escapeHtml(welcomeNote || "Pick a seeded question below to see grounded market data, interactive charts, and tailored reasoning—or ask anything in your own words.")}</div>
+        <div class="seed-grid" id="welcomeSeedGrid"></div>
+        <div class="action-row" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+          <button class="chip" type="button" id="heroGoSpending">🏦 Spending &amp; Cash Flow</button>
+          <button class="chip" type="button" id="heroGoSim">📊 Portfolio Simulator</button>
+          <button class="chip" type="button" id="heroGoMarkets">📈 General Markets</button>
+        </div>
+      `;
+
+      const tags = ["🎯 Core Decision", "📊 Scenario & Math", "📘 Concept & Visual", "🌐 Live Market Check"];
+      const seeds = [...meta.prompts, GENERAL_PROMPTS[0]].slice(0, 4);
+      const grid = hero.querySelector("#welcomeSeedGrid");
+      seeds.forEach((q, idx) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "seed-card";
+        card.innerHTML = `<span class="sc-tag">${tags[idx % tags.length]}</span><div class="sc-q">${escapeHtml(q)}</div>`;
+        card.addEventListener("click", () => sendMessage(q));
+        grid.appendChild(card);
+      });
+
+      hero.querySelector("#heroGoSpending").addEventListener("click", () => switchPersonalSub("spending"));
+      hero.querySelector("#heroGoSim").addEventListener("click", () => switchPersonalSub("simulator"));
+      hero.querySelector("#heroGoMarkets").addEventListener("click", () => switchPage("general"));
+      chatLog.appendChild(hero);
     }
 
     function appendUserMessage(text) {
@@ -1406,6 +1498,25 @@
       }
       details.appendChild(body);
       el.appendChild(details);
+
+      // Contextual follow-up chips so users can keep exploring effortlessly
+      const meta = PROFILE_META[activeProfileId] || PROFILE_META[""];
+      const followups = [...meta.prompts.slice(0, 2), GENERAL_PROMPTS[1]].slice(0, 3);
+      if (followups.length && data.intent !== "error") {
+        const fWrap = document.createElement("div");
+        fWrap.className = "followup-chips";
+        for (const fq of followups) {
+          const fc = document.createElement("button");
+          fc.type = "button";
+          fc.className = "followup-chip";
+          fc.textContent = "↳ " + (fq.length > 68 ? fq.slice(0, 65) + "..." : fq);
+          fc.title = fq;
+          fc.addEventListener("click", () => sendMessage(fq));
+          fWrap.appendChild(fc);
+        }
+        el.appendChild(fWrap);
+      }
+
       chatLog.appendChild(el);
       chatLog.scrollTop = chatLog.scrollHeight;
     }
