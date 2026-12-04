@@ -1500,8 +1500,8 @@
       el.appendChild(details);
 
       // Contextual follow-up chips so users can keep exploring effortlessly
-      const meta = PROFILE_META[activeProfileId] || PROFILE_META[""];
-      const followups = [...meta.prompts.slice(0, 2), GENERAL_PROMPTS[1]].slice(0, 3);
+      const profMeta = PROFILE_META[activeProfileId] || PROFILE_META[""];
+      const followups = [...profMeta.prompts.slice(0, 2), GENERAL_PROMPTS[1]].slice(0, 3);
       if (followups.length && data.intent !== "error") {
         const fWrap = document.createElement("div");
         fWrap.className = "followup-chips";
