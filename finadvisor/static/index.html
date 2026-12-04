@@ -419,10 +419,108 @@
       .personal-layout { grid-template-columns: 1fr; }
       aside { border-right: none; border-bottom: 1px solid var(--border); max-height: 220px; }
     }
+
+    /* Optional iPhone Screen Simulator Mode */
+    .iphone-statusbar, .iphone-homebar { display: none; }
+    body.iphone-mode {
+      background: #e5e5e0;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow: auto;
+    }
+    body.iphone-mode .app-shell {
+      width: 393px;
+      height: 832px;
+      max-height: calc(100vh - 36px);
+      border-radius: 44px;
+      border: 10px solid #18181b;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28), inset 0 0 0 2px #3f3f46;
+      background: var(--bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      flex: none;
+    }
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+    body.iphone-mode .iphone-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 22px 6px 22px;
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .dynamic-island {
+      width: 96px;
+      height: 22px;
+      background: #09090b;
+      border-radius: 999px;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 7px;
+    }
+    body.iphone-mode .iphone-homebar {
+      display: flex;
+      justify-content: center;
+      padding: 6px 0 8px 0;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .home-pill {
+      width: 124px;
+      height: 4px;
+      border-radius: 999px;
+      background: #0f172a;
+      opacity: 0.28;
+    }
+    body.iphone-mode header { padding: 8px 12px; gap: 8px; }
+    body.iphone-mode .brand p,
+    body.iphone-mode .status-pill,
+    body.iphone-mode .avatar-name,
+    body.iphone-mode .disclaimer-inline { display: none; }
+    body.iphone-mode .brand h1 { font-size: 14px; }
+    body.iphone-mode .nav-tabs { padding: 2px; gap: 2px; }
+    body.iphone-mode .tab-btn { font-size: 11px; padding: 5px 9px; }
+    body.iphone-mode .avatar-pill { padding: 3px 6px 3px 3px; gap: 4px; }
+    body.iphone-mode .personal-layout { grid-template-columns: 1fr; }
+    body.iphone-mode aside { display: none; }
+    body.iphone-mode .subbar { padding: 6px 12px; }
+    body.iphone-mode .sub-tab { font-size: 11px; padding: 4px 8px; }
+    body.iphone-mode .chat-log,
+    body.iphone-mode .viz-scroll { padding: 12px; }
+    body.iphone-mode .welcome-hero { padding: 14px; }
+    body.iphone-mode .seed-grid,
+    body.iphone-mode .controls-grid,
+    body.iphone-mode .kpi-grid { grid-template-columns: 1fr !important; }
+    body.iphone-mode .canvas-wrap { height: 240px; }
+    body.iphone-mode #spendingDashboard [style*="grid-template-columns: 240px 1fr"] {
+      grid-template-columns: 1fr !important;
+    }
+    body.iphone-mode .composer { padding: 8px 10px; }
+    body.iphone-mode .profile-popover { width: 280px; right: -4px; }
   </style>
 </head>
 <body>
-  <header>
+  <div class="app-shell">
+    <div class="iphone-statusbar">
+      <span>9:41</span>
+      <div class="dynamic-island"></div>
+      <span>5G 🔋</span>
+    </div>
+    <header>
     <div class="brand">
       <div class="brand-logo">FA</div>
       <div>
@@ -438,6 +536,7 @@
     </div>
 
     <div class="header-right">
+      <button class="chip" id="iphoneToggleBtn" type="button" title="Toggle iPhone screen preview">📱</button>
       <div class="status-pill" id="backendStatus">connecting...</div>
       <button class="avatar-pill" id="avatarBtn" type="button" title="Switch User Profile">
         <span class="avatar-circle" id="avatarEmoji">🎓</span>
@@ -793,6 +892,9 @@
       </div>
     </div>
   </div>
+
+    <div class="iphone-homebar"><div class="home-pill"></div></div>
+  </div><!-- /.app-shell -->
 
   <script>
     const PROFILE_META = {
@@ -2255,6 +2357,12 @@
         });
       });
       document.getElementById("glossarySearch").addEventListener("input", () => renderGlossary());
+      document.getElementById("iphoneToggleBtn").addEventListener("click", () => {
+        const on = document.body.classList.toggle("iphone-mode");
+        document.getElementById("iphoneToggleBtn").textContent = on ? "🖥️" : "📱";
+        document.getElementById("iphoneToggleBtn").title = on ? "Switch back to Desktop view" : "Toggle iPhone screen preview";
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+      });
       document.getElementById("linkBankBtn").addEventListener("click", () => { customCsvTransactions = null; loadSpending(); });
       document.getElementById("linkBankHeroBtn").addEventListener("click", () => { customCsvTransactions = null; loadSpending(); });
       document.getElementById("disconnectBankBtn").addEventListener("click", () => {
