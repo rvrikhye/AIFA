@@ -238,6 +238,63 @@ class TestFinAdvisor(unittest.TestCase):
         self.assertIn("Trader Joe's", sp_qa["data"]["answer"])
         self.assertGreater(sp_qa["data"]["suggested_boost_monthly_usd"], 0)
 
+        status, ob = invoke_handler(
+            "POST",
+            "/api/profiles/custom",
+            {
+                "profile_id": "custom_user",
+                "name": "Alex",
+                "age": 28,
+                "horizon_years": 25,
+                "investable_assets_usd": 15000,
+                "monthly_surplus_usd": 500,
+                "emergency_fund_months": 4,
+                "high_interest_debt_usd": 0,
+                "risk_tolerance": "growth",
+                "experience_level": "beginner",
+                "goal": "long-term wealth building",
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(ob["ok"])
+        self.assertEqual(ob["profile"]["name"], "Alex")
+        self.assertEqual(ob["suitability"]["equity_band_pct"], [80, 95])
+
+        status, custom_chat = invoke_handler(
+            "POST",
+            "/chat",
+            {"message": "How should I invest my savings?", "profile_id": "custom_user", "session_id": "custom-s1"},
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("80%–95%", custom_chat["answer"])
+
+        # Two-way conversational onboarding: greeting -> vague answer follow-up -> user clarifying question -> completion
+        status, ob0 = invoke_handler("POST", "/api/onboarding/turn", {"session_id": "ob-t1", "reset": True, "message": ""})
+        self.assertEqual(status, 200)
+        self.assertEqual(ob0["step"], "goal_and_horizon")
+
+        status, ob_vague = invoke_handler("POST", "/api/onboarding/turn", {"session_id": "ob-t1", "message": "I want to buy a house soon"})
+        self.assertEqual(status, 200)
+        self.assertTrue(ob_vague.get("asked_followup"))
+
+        status, ob1 = invoke_handler("POST", "/api/onboarding/turn", {"session_id": "ob-t1", "message": "Long-term wealth building over 25 years"})
+        self.assertEqual(status, 200)
+        self.assertEqual(ob1["step"], "finances")
+
+        status, ob_clarify = invoke_handler("POST", "/api/onboarding/turn", {"session_id": "ob-t1", "message": "What counts as high-interest debt?"})
+        self.assertEqual(status, 200)
+        self.assertTrue(ob_clarify.get("answered_clarification"))
+        self.assertIn("8% APR", ob_clarify["reply"])
+
+        status, ob2 = invoke_handler("POST", "/api/onboarding/turn", {"session_id": "ob-t1", "message": "I have 4 months emergency fund, no debt, and $15,000 ($500/mo)"})
+        self.assertEqual(status, 200)
+        self.assertEqual(ob2["step"], "risk")
+
+        status, ob3 = invoke_handler("POST", "/api/onboarding/turn", {"session_id": "ob-t1", "message": "I'd buy more while prices are lower"})
+        self.assertEqual(status, 200)
+        self.assertTrue(ob3["completed"])
+        self.assertEqual(ob3["profile"]["risk_tolerance"], "aggressive")
+
     def test_candles_and_monte_carlo_direct(self) -> None:
         c = get_market_candles("NVDA", days=45, allow_network=False)
         self.assertTrue(c.ok)

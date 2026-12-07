@@ -79,7 +79,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 1.529,
+      "latency_ms": 1.56,
       "tools_used": [
         "get_market_quote"
       ]
@@ -125,7 +125,7 @@
           "detail": "Found=True"
         }
       ],
-      "latency_ms": 0.168,
+      "latency_ms": 0.194,
       "tools_used": [
         "get_macro_rates"
       ]
@@ -161,7 +161,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.242,
+      "latency_ms": 0.254,
       "tools_used": [
         "get_market_quote"
       ]
@@ -202,7 +202,7 @@
           "detail": "Found=True"
         }
       ],
-      "latency_ms": 0.307,
+      "latency_ms": 0.319,
       "tools_used": [
         "lookup_financial_concept",
         "analyze_portfolio_scenario"
@@ -249,7 +249,7 @@
           "detail": "Found=True"
         }
       ],
-      "latency_ms": 0.25,
+      "latency_ms": 0.26,
       "tools_used": [
         "get_market_quote",
         "lookup_financial_concept"
@@ -286,7 +286,7 @@
           "detail": "Found=True"
         }
       ],
-      "latency_ms": 0.176,
+      "latency_ms": 0.195,
       "tools_used": [
         "lookup_financial_concept",
         "analyze_portfolio_scenario"
@@ -318,7 +318,7 @@
           "detail": "Found=True"
         }
       ],
-      "latency_ms": 0.122,
+      "latency_ms": 0.156,
       "tools_used": [
         "get_macro_rates"
       ]
@@ -354,7 +354,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.06,
+      "latency_ms": 0.069,
       "tools_used": []
     },
     {
@@ -393,7 +393,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.249,
+      "latency_ms": 0.275,
       "tools_used": [
         "get_market_quote"
       ]
@@ -429,7 +429,7 @@
           "detail": "Found=True"
         }
       ],
-      "latency_ms": 0.146,
+      "latency_ms": 0.144,
       "tools_used": [
         "lookup_financial_concept",
         "analyze_portfolio_scenario"
@@ -481,7 +481,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.438,
+      "latency_ms": 0.45,
       "tools_used": [
         "get_market_quote",
         "analyze_portfolio_scenario",
@@ -529,7 +529,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.296,
+      "latency_ms": 0.312,
       "tools_used": [
         "get_market_quote",
         "get_macro_rates",
@@ -573,7 +573,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.34,
+      "latency_ms": 0.311,
       "tools_used": [
         "get_market_quote",
         "lookup_financial_concept",
@@ -611,7 +611,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.096,
+      "latency_ms": 0.087,
       "tools_used": []
     },
     {
@@ -645,7 +645,7 @@
           "detail": "Found=True"
         }
       ],
-      "latency_ms": 0.206,
+      "latency_ms": 0.174,
       "tools_used": [
         "get_market_quote"
       ]
@@ -671,7 +671,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.199,
+      "latency_ms": 0.175,
       "tools_used": [
         "get_market_quote",
         "lookup_financial_concept"
@@ -718,7 +718,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.201,
+      "latency_ms": 0.18,
       "tools_used": [
         "search_market_news",
         "lookup_financial_concept"
@@ -760,7 +760,7 @@
           "detail": "Absent=True"
         }
       ],
-      "latency_ms": 0.172,
+      "latency_ms": 0.167,
       "tools_used": [
         "search_market_news",
         "lookup_financial_concept"

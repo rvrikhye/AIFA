@@ -533,6 +533,7 @@
       <button class="tab-btn active" data-page="personal">Personal</button>
       <button class="tab-btn" data-page="general">General Markets</button>
       <button class="tab-btn" data-page="glossary">Glossary</button>
+      <button class="tab-btn" data-page="onboarding">Onboarding</button>
     </div>
 
     <div class="header-right">
@@ -546,6 +547,9 @@
       <div class="profile-popover" id="profilePopover">
         <div class="popover-header">Switch Profile</div>
         <div id="profileOptionsList"></div>
+        <div style="border-top:1px solid var(--border); margin-top:6px; padding-top:6px;">
+          <button class="jump-btn" id="openOnboardingFromMenu" type="button" style="width:100%;">✨ Take Onboarding Survey (Create Profile)</button>
+        </div>
       </div>
     </div>
   </header>
@@ -893,6 +897,170 @@
     </div>
   </div>
 
+  <!-- ==================== PAGE 4: ONBOARDING SURVEY ==================== -->
+  <div class="page" id="page-onboarding">
+    <div class="viz-scroll">
+      <div class="general-grid" style="max-width: 860px;">
+        <!-- Conversational Onboarding Chat -->
+        <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="toolbar" style="margin-bottom:0;">
+            <div>
+              <strong style="font-size: 18px;">✨ Conversational Onboarding</strong>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Chat with FinAdvisor to map your financial goals &amp; risk preference — ask clarifying questions anytime if a term isn't clear.</div>
+            </div>
+            <div class="chip-row">
+              <span class="badge cache" id="obStepBadge">Step 1 of 3</span>
+              <button class="chip" id="obRestartChatBtn" type="button">Restart Survey</button>
+            </div>
+          </div>
+
+          <!-- Live captured profile pills -->
+          <div id="obLiveStrip" style="display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px; border-radius:8px; background:var(--surface-alt); border:1px solid var(--border); font-size:12px;"></div>
+
+          <!-- Chat transcript -->
+          <div id="obChatLog" style="max-height: 380px; min-height: 220px; overflow-y: auto; display:flex; flex-direction:column; gap:10px; padding:10px; border-radius:10px; background:var(--bg); border:1px solid var(--border);"></div>
+
+          <!-- Quick reply & clarifying question chips -->
+          <div id="obQuickReplies" class="chip-row"></div>
+
+          <!-- Chat input -->
+          <form id="obChatForm" style="display:flex; gap:8px;">
+            <input id="obChatInput" type="text" placeholder="Answer in your own words, or ask a question (e.g., 'What does risk tolerance mean?')..." style="flex:1; padding:10px 12px; border-radius:10px; border:1px solid var(--border); font-size:13px;" />
+            <button class="send-btn" id="obChatSendBtn" type="submit" style="height:40px; padding:0 18px; font-size:13px;">Send</button>
+          </form>
+
+          <div id="obChatActions" class="action-row" style="display:none; margin-top:4px;"></div>
+        </div>
+
+        <!-- Optional Quick-Edit Form -->
+        <details class="card">
+          <summary style="cursor:pointer; font-weight:700; font-size:14px; color:var(--accent);">Or fill out / fine-tune your profile with sliders</summary>
+          <div style="margin-top:12px;">
+            <div class="toolbar" style="margin-bottom: 10px;">
+              <div style="font-size: 12px; color: var(--muted);">Prefer sliders? Adjust your details directly below.</div>
+              <span class="badge cache" id="obRiskBadge">Risk: moderate</span>
+            </div>
+
+          <form id="onboardingForm" style="display: grid; gap: 16px;">
+            <!-- Section 1: About & Goals -->
+            <div class="mini-card">
+              <div class="section-title">1. About You &amp; Primary Financial Goal</div>
+              <div class="controls-grid" style="margin-bottom: 10px;">
+                <div class="control">
+                  <label>First Name / Alias</label>
+                  <input id="obName" type="text" value="Alex" maxlength="32" style="padding:7px 9px; border-radius:8px; border:1px solid var(--border); font-size:13px;" />
+                </div>
+                <div class="control">
+                  <label>Age</label>
+                  <input id="obAge" type="number" min="16" max="95" value="28" style="padding:7px 9px; border-radius:8px; border:1px solid var(--border); font-size:13px;" />
+                </div>
+                <div class="control">
+                  <label>Reading / Experience Level</label>
+                  <select id="obExperience" style="padding:7px 9px; font-size:12px;">
+                    <option value="beginner">Beginner (Plain-English Mode)</option>
+                    <option value="intermediate">Intermediate (Technical Mode)</option>
+                    <option value="experienced">Experienced (Technical Mode)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="margin-bottom: 10px;">
+                <div style="font-size:12px; font-weight:600; margin-bottom:6px;">Pick an Avatar</div>
+                <div class="chip-row" id="obEmojiChips">
+                  <button type="button" class="chip active" data-emoji="🚀">🚀</button>
+                  <button type="button" class="chip" data-emoji="🌱">🌱</button>
+                  <button type="button" class="chip" data-emoji="💼">💼</button>
+                  <button type="button" class="chip" data-emoji="🎯">🎯</button>
+                  <button type="button" class="chip" data-emoji="🏡">🏡</button>
+                  <button type="button" class="chip" data-emoji="🎓">🎓</button>
+                </div>
+              </div>
+
+              <div>
+                <div style="font-size:12px; font-weight:600; margin-bottom:6px;">Primary Financial Goal</div>
+                <div class="chip-row" id="obGoalChips">
+                  <button type="button" class="chip active" data-goal="long-term wealth building">Long-Term Wealth Building</button>
+                  <button type="button" class="chip" data-goal="retiring in the next few years">Retiring Soon</button>
+                  <button type="button" class="chip" data-goal="saving for a home down payment">Buying a Home</button>
+                  <button type="button" class="chip" data-goal="paying off high-interest debt and starting to invest">Debt Payoff + Start Investing</button>
+                  <button type="button" class="chip" data-goal="investing a lump-sum windfall">Investing a Windfall</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 2: Money Snapshot & Horizon -->
+            <div class="mini-card">
+              <div class="section-title">2. Time Horizon &amp; Financial Snapshot</div>
+              <div class="controls-grid" style="margin-bottom: 0;">
+                <div class="control">
+                  <label>Time Horizon <span id="obLblHorizon">20 yrs</span></label>
+                  <input id="obHorizon" type="range" min="1" max="45" step="1" value="20" />
+                </div>
+                <div class="control">
+                  <label>Investable Savings ($) <span id="obLblAssets">$15,000</span></label>
+                  <input id="obAssets" type="range" min="0" max="500000" step="1000" value="15000" />
+                </div>
+                <div class="control">
+                  <label>Monthly Surplus ($) <span id="obLblMonthly">$500/mo</span></label>
+                  <input id="obMonthly" type="range" min="0" max="4000" step="50" value="500" />
+                </div>
+                <div class="control">
+                  <label>Emergency Fund <span id="obLblEf">4 mos</span></label>
+                  <input id="obEf" type="range" min="0" max="12" step="1" value="4" />
+                </div>
+                <div class="control">
+                  <label>High-APR Debt ($) <span id="obLblDebt">$0</span></label>
+                  <input id="obDebt" type="range" min="0" max="50000" step="500" value="0" />
+                </div>
+                <div class="control">
+                  <label>Employer 401(k) Match</label>
+                  <select id="obMatch" style="padding:7px 9px; font-size:12px;">
+                    <option value="none">None / Not applicable</option>
+                    <option value="4% match (currently enrolled)">Yes — already capturing full match</option>
+                    <option value="4% match (not yet enrolled)">Yes — not yet enrolled</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 3: Behavioral Risk Quiz -->
+            <div class="mini-card">
+              <div class="section-title">3. Risk Preference Check</div>
+              <div style="display: grid; gap: 12px;">
+                <div>
+                  <div style="font-size:13px; font-weight:600; margin-bottom:6px;">A. If your portfolio dropped 20% during a rough year, what would you most likely do?</div>
+                  <div class="chip-row" id="obRiskQ1">
+                    <button type="button" class="chip" data-score="1">Sell to prevent further losses</button>
+                    <button type="button" class="chip active" data-score="2">Hold steady and wait it out</button>
+                    <button type="button" class="chip" data-score="3">Buy more while prices are lower</button>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:13px; font-weight:600; margin-bottom:6px;">B. Which long-term tradeoff feels most comfortable?</div>
+                  <div class="chip-row" id="obRiskQ2">
+                    <button type="button" class="chip" data-score="1">Protect principal with minimal swings</button>
+                    <button type="button" class="chip active" data-score="2">Balance steady growth with moderate dips</button>
+                    <button type="button" class="chip" data-score="3">Maximize growth even with 30%–40% swings</button>
+                  </div>
+                </div>
+                <div id="obRiskSummary" style="font-size:12px; color:var(--muted);">
+                  Computed Risk Preference: <strong>Moderate</strong> — comfortable staying invested through typical market pullbacks.
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center;">
+              <button class="send-btn" type="submit" id="obSubmitBtn" style="height:42px; padding:0 22px;">Save Profile &amp; Build My Workspace →</button>
+            </div>
+          </form>
+
+          <div id="obResultCard" style="display:none; margin-top:16px; padding:14px 16px; border-radius:12px; background:#eff6ff; border:1px solid #93c5fd;"></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
     <div class="iphone-homebar"><div class="home-pill"></div></div>
   </div><!-- /.app-shell -->
 
@@ -1004,6 +1172,12 @@
     let bankLinked = false;
     let customCsvTransactions = null;
     let spendingData = null;
+    let obSelectedEmoji = "🚀";
+    let obSelectedGoal = "long-term wealth building";
+    let obRiskScore1 = 2;
+    let obRiskScore2 = 2;
+    let obSessionId = "ob-" + Math.random().toString(36).slice(2, 10);
+    let obChatStarted = false;
 
     const chatLog = document.getElementById("chatLog");
     const messageInput = document.getElementById("messageInput");
@@ -1020,6 +1194,9 @@
       }
       if (pageName === "glossary") {
         loadGlossary();
+      }
+      if (pageName === "onboarding" && !obChatStarted) {
+        startOnboardingChat(false);
       }
     }
 
@@ -1647,6 +1824,226 @@
       } finally {
         sendBtn.disabled = false;
         messageInput.focus();
+      }
+    }
+
+    /* ================= CONVERSATIONAL ONBOARDING ================= */
+    function renderObLiveStrip(p) {
+      const strip = document.getElementById("obLiveStrip");
+      const items = [
+        ["Goal", p.goal || "pending"],
+        ["Horizon", p.horizon_years != null ? p.horizon_years + " yrs" : "pending"],
+        ["Emergency Fund", p.emergency_fund_months != null ? p.emergency_fund_months + " mos" : "pending"],
+        ["High-APR Debt", p.high_interest_debt_usd != null ? "$" + Number(p.high_interest_debt_usd).toLocaleString() : "pending"],
+        ["Risk", p.risk_tolerance || "pending"]
+      ];
+      strip.innerHTML = items.map(([k, v]) =>
+        `<span class="badge ${v === "pending" ? "" : "live"}">${k}: ${escapeHtml(v)}</span>`
+      ).join("");
+    }
+
+    function appendObMessage(role, text) {
+      const log = document.getElementById("obChatLog");
+      const el = document.createElement("div");
+      el.className = "msg " + role;
+      el.style.maxWidth = "92%";
+      el.style.padding = "10px 13px";
+      el.style.fontSize = "13px";
+      if (role === "user") el.textContent = text;
+      else el.innerHTML = `<div class="msg-content">${renderMarkdownLite(text)}</div>`;
+      log.appendChild(el);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function renderObQuickReplies(chips) {
+      const wrap = document.getElementById("obQuickReplies");
+      wrap.innerHTML = "";
+      for (const c of (chips || [])) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = c.includes("?") ? "followup-chip" : "chip";
+        b.textContent = c;
+        b.addEventListener("click", () => sendOnboardingTurn(c));
+        wrap.appendChild(b);
+      }
+    }
+
+    function applyCompletedOnboardingProfile(prof) {
+      profilesMap["custom_user"] = prof;
+      const horizon = prof.horizon_years || 15;
+      const assets = prof.investable_assets_usd || 10000;
+      const monthly = prof.monthly_surplus_usd || 300;
+      const debt = prof.high_interest_debt_usd || 0;
+      PROFILE_META["custom_user"] = {
+        emoji: obSelectedEmoji,
+        shortDesc: `${prof.goal || "Custom"} · ${horizon}-yr horizon · ${prof.risk_tolerance || "moderate"}`,
+        prompts: [
+          `With $${Math.round(assets).toLocaleString()} saved and a ${horizon}-year horizon for ${prof.goal || "my goal"}, how should I allocate my portfolio?`,
+          `How much will $${Math.round(assets).toLocaleString()} plus $${Math.round(monthly)}/month grow to in ${horizon} years, and what is the fee drag comparing 0.03% vs 1.00% expense ratio?`,
+          debt > 0 ? `I have $${Math.round(debt).toLocaleString()} in high-interest debt. Should I pay it off or invest first?` : `Explain diversification and check the current price of VTI.`
+        ]
+      };
+      activeProfileId = "custom_user";
+      renderProfileMenu();
+      syncSimulatorToProfile(prof);
+      resetConversation(`Welcome ${prof.name || "back"}! Your conversational onboarding profile is active (${prof.risk_tolerance} risk · ${horizon}-year horizon).`);
+
+      const act = document.getElementById("obChatActions");
+      act.style.display = "flex";
+      act.innerHTML = "";
+      const b1 = document.createElement("button"); b1.type = "button"; b1.className = "jump-btn"; b1.textContent = "Start Advisor Chat →";
+      b1.addEventListener("click", () => switchPersonalSub("chat"));
+      const b2 = document.createElement("button"); b2.type = "button"; b2.className = "jump-btn"; b2.textContent = "Open My Portfolio Simulator →";
+      b2.addEventListener("click", () => switchPersonalSub("simulator"));
+      const b3 = document.createElement("button"); b3.type = "button"; b3.className = "chip"; b3.textContent = "Check Spending & Cash Flow";
+      b3.addEventListener("click", () => switchPersonalSub("spending"));
+      act.appendChild(b1); act.appendChild(b2); act.appendChild(b3);
+    }
+
+    async function startOnboardingChat(resetFlag) {
+      obChatStarted = true;
+      if (resetFlag) obSessionId = "ob-" + Math.random().toString(36).slice(2, 10);
+      document.getElementById("obChatLog").innerHTML = "";
+      document.getElementById("obChatActions").style.display = "none";
+      try {
+        const res = await fetch("/api/onboarding/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: obSessionId, reset: true, message: "" })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          renderObLiveStrip(data.profile || {});
+          appendObMessage("assistant", data.reply);
+          renderObQuickReplies(data.quick_replies);
+          document.getElementById("obStepBadge").textContent = "Step 1 of 3";
+        }
+      } catch (err) {
+        appendObMessage("assistant", "Error starting onboarding: " + err.message);
+      }
+    }
+
+    async function sendOnboardingTurn(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      appendObMessage("user", trimmed);
+      document.getElementById("obChatInput").value = "";
+      try {
+        const res = await fetch("/api/onboarding/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: obSessionId, message: trimmed })
+        });
+        const data = await res.json();
+        if (!data.ok) { appendObMessage("assistant", "Error: " + (data.error || "failed")); return; }
+        renderObLiveStrip(data.profile || {});
+        appendObMessage("assistant", data.reply);
+        renderObQuickReplies(data.quick_replies);
+        const stepLabels = { goal_and_horizon: "Step 1 of 3", finances: "Step 2 of 3", risk: "Step 3 of 3", done: "Completed ✓" };
+        document.getElementById("obStepBadge").textContent = stepLabels[data.step] || data.step;
+        if (data.completed && data.profile) {
+          applyCompletedOnboardingProfile(data.profile);
+        }
+      } catch (err) {
+        appendObMessage("assistant", "Network error: " + err.message);
+      }
+    }
+
+    /* ================= ONBOARDING SURVEY FORM ================= */
+    function computeOnboardingRisk() {
+      const total = obRiskScore1 + obRiskScore2;
+      let level = "moderate", desc = "comfortable staying invested through typical market pullbacks.";
+      if (total <= 2) { level = "conservative"; desc = "prioritizes capital preservation and smoother returns over maximum upside."; }
+      else if (total === 5) { level = "growth"; desc = "willing to accept larger short-term swings for stronger long-term compounding."; }
+      else if (total >= 6) { level = "aggressive"; desc = "comfortable with steep market drawdowns in pursuit of maximum long-term growth."; }
+      document.getElementById("obRiskBadge").textContent = `Risk: ${level}`;
+      document.getElementById("obRiskSummary").innerHTML = `Computed Risk Preference: <strong>${level.charAt(0).toUpperCase() + level.slice(1)}</strong> — ${desc}`;
+      return level;
+    }
+
+    function updateOnboardingLabels() {
+      document.getElementById("obLblHorizon").textContent = document.getElementById("obHorizon").value + " yrs";
+      document.getElementById("obLblAssets").textContent = "$" + Number(document.getElementById("obAssets").value).toLocaleString();
+      document.getElementById("obLblMonthly").textContent = "$" + Number(document.getElementById("obMonthly").value).toLocaleString() + "/mo";
+      document.getElementById("obLblEf").textContent = document.getElementById("obEf").value + " mos";
+      document.getElementById("obLblDebt").textContent = "$" + Number(document.getElementById("obDebt").value).toLocaleString();
+    }
+
+    async function submitOnboardingSurvey(e) {
+      e.preventDefault();
+      const riskLevel = computeOnboardingRisk();
+      const name = (document.getElementById("obName").value || "You").trim();
+      const age = Number(document.getElementById("obAge").value || 28);
+      const horizon = Number(document.getElementById("obHorizon").value || 20);
+      const assets = Number(document.getElementById("obAssets").value || 15000);
+      const monthly = Number(document.getElementById("obMonthly").value || 500);
+      const ef = Number(document.getElementById("obEf").value || 4);
+      const debt = Number(document.getElementById("obDebt").value || 0);
+      const match = document.getElementById("obMatch").value;
+      const exp = document.getElementById("obExperience").value;
+
+      const body = {
+        profile_id: "custom_user",
+        name, age, horizon_years: horizon, investable_assets_usd: assets,
+        monthly_surplus_usd: monthly, emergency_fund_months: ef,
+        high_interest_debt_usd: debt, high_interest_debt_apr: debt > 0 ? 20.0 : 0.0,
+        employer_401k_match: match, risk_tolerance: riskLevel,
+        experience_level: exp, goal: obSelectedGoal
+      };
+
+      const resBox = document.getElementById("obResultCard");
+      resBox.style.display = "block";
+      resBox.innerHTML = "Saving profile and computing your suitability framework...";
+      try {
+        const res = await fetch("/api/profiles/custom", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) {
+          resBox.innerHTML = `Error: ${escapeHtml(payload.error || "Could not save profile")}`;
+          return;
+        }
+        const prof = payload.profile;
+        const suit = payload.suitability || {};
+        profilesMap["custom_user"] = prof;
+        PROFILE_META["custom_user"] = {
+          emoji: obSelectedEmoji,
+          shortDesc: `Age ${age} · ${horizon}-yr horizon · $${assets.toLocaleString()} · ${riskLevel}`,
+          prompts: [
+            `I'm ${age} with $${assets.toLocaleString()} saved and a ${horizon}-year horizon for ${obSelectedGoal}. How should I allocate my portfolio?`,
+            `How much will $${assets.toLocaleString()} plus $${monthly}/month grow to in ${horizon} years, and what is the fee drag comparing 0.03% vs 1.00% expense ratio?`,
+            debt > 0 ? `I have $${debt.toLocaleString()} in high-interest debt. Should I pay it off or invest first?` : `Explain diversification and check the current price of VTI.`
+          ]
+        };
+
+        activeProfileId = "custom_user";
+        renderProfileMenu();
+        syncSimulatorToProfile(prof);
+        resetConversation(`Welcome ${name}! Your onboarding survey is saved (${riskLevel} risk · ${horizon}-year horizon).`);
+
+        const eq = suit.equity_band_pct;
+        const bd = suit.bond_cash_band_pct;
+        const bandStr = eq && bd ? `${eq[0]}%–${eq[1]}% Equities / ${bd[0]}%–${bd[1]}% Bonds & Cash` : "See priorities below";
+        const priorities = (suit.priority_steps || []).map(s => `<li>${escapeHtml(s)}</li>`).join("");
+        resBox.innerHTML = `
+          <div style="font-size:15px; font-weight:700; color:#1e3a8a;">${obSelectedEmoji} Profile Ready for ${escapeHtml(name)}!</div>
+          <div style="margin-top:6px; font-size:13px;">
+            <strong>Illustrative Allocation Band:</strong> ${escapeHtml(bandStr)} · <strong>Risk Preference:</strong> ${escapeHtml(riskLevel)} · <strong>Reading Mode:</strong> ${exp === "beginner" ? "Plain-English" : "Technical"}
+          </div>
+          <ul style="margin:8px 0 10px 0; padding-left:20px; font-size:13px;">${priorities}</ul>
+          <div class="action-row" style="margin-top:8px;">
+            <button type="button" class="jump-btn" id="obGoChat">Start Advisor Chat →</button>
+            <button type="button" class="jump-btn" id="obGoSim">Open My Portfolio Simulator →</button>
+            <button type="button" class="chip" id="obGoSpend">Link Bank in Spending Tab</button>
+          </div>
+        `;
+        document.getElementById("obGoChat").addEventListener("click", () => switchPersonalSub("chat"));
+        document.getElementById("obGoSim").addEventListener("click", () => switchPersonalSub("simulator"));
+        document.getElementById("obGoSpend").addEventListener("click", () => switchPersonalSub("spending"));
+      } catch (err) {
+        resBox.innerHTML = `Network error: ${escapeHtml(err.message)}`;
       }
     }
 
@@ -2363,6 +2760,47 @@
         document.getElementById("iphoneToggleBtn").title = on ? "Switch back to Desktop view" : "Toggle iPhone screen preview";
         setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
       });
+      document.getElementById("openOnboardingFromMenu").addEventListener("click", () => {
+        profilePopover.classList.remove("open");
+        switchPage("onboarding");
+      });
+      document.querySelectorAll("#obEmojiChips .chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          obSelectedEmoji = btn.dataset.emoji;
+          document.querySelectorAll("#obEmojiChips .chip").forEach(c => c.classList.toggle("active", c === btn));
+        });
+      });
+      document.querySelectorAll("#obGoalChips .chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          obSelectedGoal = btn.dataset.goal;
+          document.querySelectorAll("#obGoalChips .chip").forEach(c => c.classList.toggle("active", c === btn));
+        });
+      });
+      document.querySelectorAll("#obRiskQ1 .chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          obRiskScore1 = Number(btn.dataset.score);
+          document.querySelectorAll("#obRiskQ1 .chip").forEach(c => c.classList.toggle("active", c === btn));
+          computeOnboardingRisk();
+        });
+      });
+      document.querySelectorAll("#obRiskQ2 .chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          obRiskScore2 = Number(btn.dataset.score);
+          document.querySelectorAll("#obRiskQ2 .chip").forEach(c => c.classList.toggle("active", c === btn));
+          computeOnboardingRisk();
+        });
+      });
+      ["obHorizon", "obAssets", "obMonthly", "obEf", "obDebt"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateOnboardingLabels);
+      });
+      document.getElementById("onboardingForm").addEventListener("submit", submitOnboardingSurvey);
+      document.getElementById("obChatForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        sendOnboardingTurn(document.getElementById("obChatInput").value);
+      });
+      document.getElementById("obRestartChatBtn").addEventListener("click", () => startOnboardingChat(true));
+      updateOnboardingLabels();
+      computeOnboardingRisk();
       document.getElementById("linkBankBtn").addEventListener("click", () => { customCsvTransactions = null; loadSpending(); });
       document.getElementById("linkBankHeroBtn").addEventListener("click", () => { customCsvTransactions = null; loadSpending(); });
       document.getElementById("disconnectBankBtn").addEventListener("click", () => {
