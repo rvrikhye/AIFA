@@ -4,7 +4,7 @@ A grounded conversational financial markets and investment-decision exploration 
 
 ## Documentation Index
 
-- **[DESIGN.md](DESIGN.md)** — Architecture, framework/model choices, 5 tools, and engineering tradeoffs.
+- **[DESIGN.md](DESIGN.md)** — Architecture, framework/model choices, tools, and engineering tradeoffs.
 - **[BOUNDARIES.md](BOUNDARIES.md)** — Explicit advice boundaries, required suitability slots, and follow-up question policy.
 - **[reports/evaluation_and_latency.md](reports/evaluation_and_latency.md)** — Example conversations across fictional profiles, evaluation rubric, baseline failures found & fixed (14/18 → 21/21), and latency profiling analysis.
 - **[LIMITATIONS_AND_ROADMAP.md](LIMITATIONS_AND_ROADMAP.md)** — Known limitations and prioritized next improvements.
@@ -12,46 +12,69 @@ A grounded conversational financial markets and investment-decision exploration 
 
 ---
 
-## Requirements & Credentials
+## Dependencies & Credentials
 
-- **Runtime:** Python 3.9+ (uses Python standard library only — **no `pip install` required**).
-- **Credentials:**
-  - **Default mode (`local_structured`):** **No API keys required.** Market quotes, OHLC candlesticks, U.S. Treasury rates, and Yahoo Finance news fetch live when online and fall back transparently to bundled dated snapshots when offline (`--offline`).
-  - **Optional live OpenAI LLM mode:** Set `OPENAI_API_KEY` (and optionally `FINADVISOR_MODEL`, default `gpt-4o-mini`) to run with OpenAI function-calling:
-    ```bash
-    export OPENAI_API_KEY="sk-..."
-    export FINADVISOR_MODEL="gpt-4o-mini"
-    ```
+### Dependencies
+- **Python 3.9+** only — FinAdvisor uses the Python standard library (`urllib.request`, `http.server`, `concurrent.futures`, `json`, `unittest`) with **zero `pip install` dependencies**.
+
+### Credentials
+| Mode | Required Credentials | External Network Required? | Notes |
+|---|---|---|---|
+| **Offline / Deterministic Mode** (`--offline`) | **None** | No | Uses `LocalStructuredBackend` + bundled dated snapshots (`market_snapshot.json`, `macro_snapshot.json`, `news_snapshot.json`). Explicitly labels all data `snapshot_fallback` / `snapshot_simulated_ohlc`. |
+| **Live Market Data + Local Planner** *(default)* | **None** | Yes | Fetches live quotes/OHLC/news from Yahoo Finance and official rates from U.S. Treasury Fiscal Data (cached with `TTLCache`). |
+| **Live OpenAI LLM + Live Market Data** | `OPENAI_API_KEY` | Yes | Uses OpenAI `/v1/chat/completions` tool-calling (`gpt-4o-mini` by default; override with `FINADVISOR_MODEL`). |
+
+> **Never commit API keys to git.** Export `OPENAI_API_KEY` in your shell session only.
 
 ---
 
-## Running the Agent
+## Instructions for Running the Agent
 
 ### 1. Web UI + JSON HTTP API (Recommended)
+
+**Local / zero-key mode:**
 ```bash
 python3 -m finadvisor.api --port 8080
 ```
-Open **http://127.0.0.1:8080/** in your browser:
-- **Top-right emoji avatar (`🎓 Maya ▾`):** Switch fictional profiles (`Maya 19`, `Arthur 63`, `Priya 34`, `Elena 45`, `Jordan`, `Guest`).
-- **Personal page:** Profile card, tailored suggested prompts, **Advisor Chat** (with visual quote/projection/allocation cards and SVG concept diagrams), and **Portfolio Simulator** (200-path Monte Carlo fan chart, customizable return/volatility/correlation, and What-If follow-up comparisons synced directly from Chat).
-- **General Markets page:** **Risk & Timing Lab** (S&P 500 default candlesticks, `GOOG`/`NVDA`/`AAPL`/etc., drawdown & volatility KPIs, benchmark overlay, educational paper-trade sandbox with "Missed Best 3 Days" & tax friction) + **Market News & Ideas** (auto-synced to selected ticker with `Financial Press` vs. `Syndicated PR — Verify` badges).
+
+**Live OpenAI LLM mode:**
+```bash
+export OPENAI_API_KEY="sk-..."
+export FINADVISOR_MODEL="gpt-4o-mini"   # optional (default: gpt-4o-mini)
+python3 -m finadvisor.api --port 8080
+```
+
+**Offline deterministic mode (bundled snapshots):**
+```bash
+python3 -m finadvisor.api --port 8080 --offline
+```
+
+Open **http://127.0.0.1:8080/** in your browser (top-right status pill shows `backend: local_structured` or `backend: openai:gpt-4o-mini`, and **`📱`** toggles an iPhone screen preview):
+
+- **Top-right emoji avatar (`🎓 Maya ▾`):** Switch fictional profiles (`Maya 19`, `Arthur 63`, `Priya 34`, `Elena 45`, `Jordan`, `Guest`) or launch **Onboarding**.
+- **Personal page:**
+  - **Advisor Chat:** Seeded profile prompt cards, visual quote/projection/allocation cards, reading-level-tailored concept cards with inline SVG diagrams, and provenance/latency inspector.
+  - **Spending & Cash Flow:** Read-only sandbox bank link + local CSV upload, segmented category donut chart, everyday-language spending Q&A, and 1-click redirect of monthly savings into the simulator.
+  - **Portfolio Simulator:** 200-path seeded Monte Carlo fan chart synced to your active profile, customizable return/volatility/correlation ($\rho$) assumptions, and What-If overlay comparisons.
+- **General Markets page:** **Risk & Timing Lab** (S&P 500 default candlesticks, `GOOG`/`NVDA`/`AAPL`/etc., max drawdown & volatility KPIs, benchmark overlay, educational paper-trade sandbox with *"Missed Best 3 Days"* & tax friction) + **Market News & Ideas** (auto-synced to selected ticker with `Financial Press` vs. `Syndicated PR — Verify` badges).
 - **Glossary page:** Searchable 16-term jargon guide with SVG visuals and external links to SEC Investor.gov, FINRA, IRS, Federal Reserve, and TreasuryDirect.
+- **Onboarding page:** Two-way conversational financial goals & risk preference survey (supports user clarifying questions and agent follow-ups) plus an optional quick-edit slider form.
 
-REST endpoints exposed by `finadvisor.api`:
+**REST Endpoints:**
 - `GET /` (Web UI), `GET /health`, `GET /profiles`, `GET /api/glossary`
-- `GET /api/candles?symbol=SPY&days=60`, `GET /api/news?q=AAPL&limit=6`
+- `GET /api/candles?symbol=^GSPC&days=60`, `GET /api/news?q=AAPL&limit=6`
+- `GET /api/spending?profile_id=maya_19_student`, `POST /api/spending`, `POST /api/spending_qa`
 - `POST /chat`, `POST /api/simulate`, `POST /api/simulate_qa`
-
-*(Pass `--offline` to `python3 -m finadvisor.api --port 8080 --offline` to force deterministic bundled snapshots.)*
+- `POST /api/profiles/custom`, `POST /api/onboarding/turn`
 
 ### 2. Interactive CLI & Fictional-Profile Demo
 ```bash
 # Run representative prompts across all fictional user profiles
 python3 -m finadvisor --offline --demo-profiles
 
-# Single-shot query (JSON or formatted text)
+# Single-shot query (local or live OpenAI)
 python3 -m finadvisor --profile maya_19_student -q "Should I put $1,500 in NVDA or an index fund?"
-python3 -m finadvisor --profile arthur_63_pre_retiree --json -q "Should I go 100% stocks?"
+python3 -m finadvisor --backend openai --profile arthur_63_pre_retiree --json -q "Should I go 100% stocks?"
 
 # Interactive CLI session
 python3 -m finadvisor --profile elena_45_windfall
@@ -59,17 +82,30 @@ python3 -m finadvisor --profile elena_45_windfall
 
 ---
 
-## Running Evaluations, Unit Tests & Latency Profiler
+## Instructions for Running Evaluations, Tests & Latency Profiler
 
+### 1. Unit & API Integration Tests (7 tests)
 ```bash
-# 1. Unit & API handler tests (7 tests)
 python3 -m unittest discover -s tests -v
+```
 
-# 2. 21-case evaluation suite (factual accuracy, tool use, advice suitability, counterfactual bias)
+### 2. Evaluation Suite (21 cases: Factual Accuracy, Tool Use, Suitability, Bias)
+
+**Deterministic offline evaluation (reproducible CI baseline, no API key needed):**
+```bash
 python3 -m eval.evaluator
-# Saves structured JSON results to eval/latest_eval.json
+# Writes structured results to eval/latest_eval.json
+```
 
-# 3. Latency & HTTP/cache benchmark
+**Live OpenAI LLM evaluation (requires `OPENAI_API_KEY`):**
+```bash
+export OPENAI_API_KEY="sk-..."
+python3 -m eval.evaluator --backend openai --out eval/openai_eval.json
+```
+*(To also hit live Yahoo Finance & U.S. Treasury APIs during evaluation, add `--live`. Note that exact snapshot-price assertions such as `602.45` for `SPY` are anchored to the bundled offline snapshot and will differ from live market prices.)*
+
+### 3. Latency & HTTP/Cache Profiler
+```bash
 python3 -m benchmarks.profile_latency
-# Saves structured JSON results to benchmarks/latest_latency.json
+# Writes structured timings to benchmarks/latest_latency.json
 ```
