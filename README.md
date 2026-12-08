@@ -60,6 +60,42 @@ Open **http://127.0.0.1:8080/** in your browser (top-right status pill shows `ba
 - **Glossary page:** Searchable 16-term jargon guide with SVG visuals and external links to SEC Investor.gov, FINRA, IRS, Federal Reserve, and TreasuryDirect.
 - **Onboarding page:** Two-way conversational financial goals & risk preference survey (supports user clarifying questions and agent follow-ups) plus an optional quick-edit slider form.
 
+---
+
+## Web UI Walkthrough
+
+### 1. Personal → Advisor Chat
+Tailored responses grounded in tool outputs with structured quote cards (including 52-week range bars), horizontal growth/fee-drag projection bars, target allocation bars, collapsible concept cards, and 1-click continuity into the Risk Lab and Portfolio Simulator.
+
+![Advisor Chat](docs/screenshots/advisor_chat.png)
+
+### 2. Personal → Spending & Cash Flow
+Read-only sandbox bank link (Plaid-style) or local CSV upload with a segmented **Categories This Month** donut chart, everyday-language spending Q&A, and 1-click redirection of monthly savings straight into the Portfolio Simulator.
+
+![Spending & Cash Flow](docs/screenshots/spending_cashflow.png)
+
+### 3. Personal → Portfolio Simulator
+Synced automatically to the active profile in the top-right emoji menu. Runs 200 seeded log-normal Monte Carlo paths (`P10–P90` fan, `P50` median, `1.00%` fee-drag path), customizable market assumptions (return, volatility, and correlation $\rho$), and interactive What-If overlay comparisons.
+
+![Portfolio Simulator](docs/screenshots/portfolio_simulator.png)
+
+### 4. General Markets → Risk & Timing Lab + News & Ideas
+Opens on the **S&P 500 (`^GSPC`)** with daily OHLC candlesticks, 20-day SMA, benchmark comparison overlay, drawdown/volatility KPIs, an educational paper-trade sandbox (*"Missed Best 3 Days"* & tax friction), and ticker-synced **Market News & Ideas** tagged by source quality (`Financial Press` vs. `Syndicated PR — Verify`).
+
+![General Markets](docs/screenshots/general_markets.png)
+
+### 5. Glossary
+Searchable 16-term plain-English financial jargon guide with inline SVG diagrams and external links to official SEC Investor.gov, FINRA, IRS, Federal Reserve, and TreasuryDirect resources.
+
+![Glossary](docs/screenshots/glossary.png)
+
+### 6. Onboarding
+Two-way conversational survey that gathers goals, time horizon, emergency fund, high-APR debt, and behavioral risk preferences—answering user clarifying questions and asking follow-ups for vague replies while updating a live profile strip.
+
+![Onboarding](docs/screenshots/onboarding.png)
+
+---
+
 **REST Endpoints:**
 - `GET /` (Web UI), `GET /health`, `GET /profiles`, `GET /api/glossary`
 - `GET /api/candles?symbol=^GSPC&days=60`, `GET /api/news?q=AAPL&limit=6`
