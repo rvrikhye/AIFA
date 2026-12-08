@@ -7,11 +7,11 @@
 | **Language** | **Python 3.9+ (stdlib only)** | Zero `pip install` or dependency-resolution friction; full control over HTTP timeouts, caching, and instrumentation. *Tradeoff:* Manual HTTP/JSON boilerplate instead of `httpx`/`pydantic`. |
 | **Agent Loop** | **Custom lightweight ReAct / tool-calling loop** (`finadvisor/agent.py`) | Chosen over LangGraph / OpenAI Agents SDK for complete per-stage latency telemetry (`profile_extract`, `boundary_check`, `prompt_build`, `planner`, `tool_exec`, `response_synth`), strict `BoundaryGuard` enforcement, and zero framework overhead. *Tradeoff:* No built-in graph visualization or checkpoint persistence. |
 | **LLM / Planner Backends** | **Pluggable `OpenAICompatibleBackend` (`gpt-4o-mini` / `FINADVISOR_MODEL`) + `LocalStructuredBackend` default** | Enables live LLM tool-calling when `OPENAI_API_KEY` is set while remaining 100% runnable, free, and deterministic offline or in CI without API keys. *Tradeoff:* Local regex NLU misses vague non-numeric phrasing (e.g., *"retiring next year"*), failing safely to clarifying questions. |
-| **UI Layer** | **Zero-dependency HTML/Canvas/SVG SPA served by `finadvisor/api.py`** | Keeps CLI, JSON REST API, and interactive web UI (visual chat cards, Monte Carlo simulator, Risk & Timing Lab, News & Ideas, Glossary) in one lightweight server with `Cache-Control: no-store`. |
+| **UI Layer** | **Zero-dependency HTML/Canvas/SVG SPA served by `finadvisor/api.py`** | Keeps CLI, JSON REST API, and interactive web UI (visual chat cards, Spending & Cash Flow, Monte Carlo simulator, Risk & Timing Lab, News & Ideas, Glossary, Conversational Onboarding, and `📱` iPhone preview) in one lightweight server with `Cache-Control: no-store`. |
 
 ---
 
-## 2. Five Grounded Tools & Provenance Contract
+## 2. Six Grounded Tools & Provenance Contract
 
 Every tool returns a standardized `ToolResult` containing a `Provenance` object (`source_name`, `source_url`, `as_of_utc`, `retrieved_at_utc`, `data_mode`, `age_hours`, `freshness_note`):
 
@@ -27,6 +27,8 @@ Every tool returns a standardized `ToolResult` containing a `Provenance` object 
    - *Sources:* 8 curated concept cards citing SEC Investor.gov, FINRA, IRS, and CFPB (with both `beginner_explanation` and technical `definition`/`formula`), 8 extra glossary entries, plus live Wikipedia REST Summary API fallback.
 5. **`analyze_portfolio_scenario`, `simulate_portfolio_paths` & `answer_simulation_followup`** ([finadvisor/tools/calculator.py](finadvisor/tools/calculator.py))
    - *Source:* Deterministic local financial math engine — compound growth, inflation adjustment, expense-ratio fee drag, retirement withdrawal shock testing, and 200-path seeded Monte Carlo simulations with customizable return, volatility, and equity–bond correlation ($\rho$).
+6. **`analyze_spending` & `answer_spending_followup`** ([finadvisor/tools/spending.py](finadvisor/tools/spending.py)) + **Conversational Onboarding** ([finadvisor/onboarding.py](finadvisor/onboarding.py))
+   - *Source:* Read-only sandbox bank transaction feeds (`sandbox_bank_feed`) or locally parsed user CSV statements (`user_csv_upload`), tying monthly surplus and discretionary trims directly into long-term compounding projections; two-way onboarding chat gathers goals and risk preferences while answering user clarifying questions.
 
 ---
 
